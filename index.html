@@ -2,73 +2,232 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PresensiPintar — Live QR Scanner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PresensiPintar — Sistem Presensi Sekolah</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    :root { --brand: #0f766e; --bg: #f1f5f9; --surface: #fff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    .card { max-width: 480px; margin: 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
-    .row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .btn { flex: 1; min-height: 44px; border: none; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    :root {
+      --brand: #0f766e;
+      --brand-dark: #0f172a;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --blue: #3b82f6;
+      --radius: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 28px; box-shadow: var(--shadow-md); }
+    .brand-badge { width: 44px; height: 44px; border-radius: 12px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+    .input { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; margin-bottom: 12px; outline: none; }
+    .input:focus { border-color: var(--brand); }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: var(--brand); color: #fff; }
     .btn-ghost { background: #fff; color: var(--muted); border: 1px solid var(--border); }
-    .input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; margin-bottom: 10px; }
-    #qr-reader { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; }
-    #result { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; display: none; }
-    .ok { background: #ecfdf5; color: #065f46; display: block !important; }
-    .err { background: #fff1f2; color: #9f1239; display: block !important; }
-    .hidden { display: none; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; }
+
+    /* App Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: var(--brand-dark); color: #cbd5e1; padding: 20px 14px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+    .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 18px; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 14px; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; border: none; color: #cbd5e1; padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; margin-bottom: 4px; cursor: pointer; }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+    .content { padding: 24px; max-width: 1100px; width: 100%; margin: 0 auto; padding-bottom: 88px; }
+
+    /* Bento & Cards */
+    .bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); }
+    .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+    .stat-val { font-size: 28px; font-weight: 800; }
+    .c-emerald { color: var(--emerald); } .c-amber { color: var(--amber); } .c-rose { color: var(--rose); } .c-blue { color: var(--blue); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .pill-ok { background: #dcfce7; color: #166534; }
+    .pill-late { background: #fef3c7; color: #92400e; }
+
+    /* Scanner & Alerts */
+    #qr-reader { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); margin: 12px 0; }
+    .msg-box { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+    .msg-ok { background: #ecfdf5; color: #065f46; }
+    .msg-err { background: #fff1f2; color: #9f1239; }
+
+    /* Toast */
+    #toast-wrap { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 11px 16px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md); }
+    .t-ok { background: #059669; } .t-err { background: #e11d48; } .t-info { background: #0f172a; }
+
+    /* Bottom Nav Mobile */
+    .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: var(--surface); border-top: 1px solid var(--border); justify-content: space-around; align-items: center; z-index: 30; }
+    .bottom-nav button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; }
+    .bottom-nav button.active { color: var(--brand); }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .bottom-nav { display: flex; }
+      .bento { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .content { padding: 14px; padding-bottom: 84px; }
+      .topbar { padding: 0 14px; }
+    }
   </style>
 </head>
 <body>
-  <!-- LOGIN -->
-  <div id="login-box" class="card">
-    <h1>PresensiPintar</h1>
-    <p class="sub">Live QR Scanner • Terhubung ke Google Sheets</p>
-    <form onsubmit="doLogin(event)">
-      <input id="u" class="input" type="text" placeholder="Username (contoh: admin / guru1)" required />
-      <input id="p" class="input" type="password" inputmode="numeric" placeholder="PIN Akses" required />
-      <button id="login-btn" class="btn btn-primary" style="width:100%;">Masuk</button>
-    </form>
-    <div id="login-msg"></div>
-  </div>
+  <div id="toast-wrap"></div>
 
-  <!-- SCANNER -->
-  <div id="scan-box" class="card hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div>
-        <h1 style="margin:0;">Scan QR Kelas</h1>
-        <div id="user-label" class="sub" style="margin:0;"></div>
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-badge">P</div>
+      <h1 id="login-school" style="margin:0 0 4px;font-size:22px;">PresensiPintar</h1>
+      <p style="margin:0 0 20px;font-size:13px;color:var(--muted);">GitHub Pages + Google Apps Script Serverless</p>
+      <form onsubmit="handleLogin(event)">
+        <input id="login-u" class="input" type="text" placeholder="Username (contoh: admin / guru1)" required autocomplete="username" />
+        <input id="login-p" class="input" type="password" inputmode="numeric" placeholder="PIN Akses" required />
+        <button id="login-btn" class="btn btn-primary" style="width:100%;">Masuk ke Dashboard</button>
+      </form>
+      <div id="login-err" class="msg-box msg-err hidden"></div>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-badge" style="width:34px;height:34px;font-size:15px;margin:0;">P</div>
+        <div>
+          <div id="sidebar-school" style="font-size:14px;font-weight:700;color:#fff;">PresensiPintar</div>
+          <div style="font-size:11px;color:#94a3b8;">v1.0 • Multi-Tenant</div>
+        </div>
       </div>
-      <button class="btn btn-ghost" style="flex:0;padding:0 12px;" onclick="logout()">Keluar</button>
+      <nav>
+        <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">📊 Dashboard</button>
+        <button class="nav-btn" data-view="scan" onclick="switchView('scan')">📷 Scan QR Kelas</button>
+        <button class="nav-btn" data-view="leave" onclick="switchView('leave')">📝 Izin & Sakit</button>
+        <button class="nav-btn" data-view="alerts" onclick="switchView('alerts')">⚠️ Peringatan Alpa</button>
+      </nav>
+      <div style="margin-top:auto;">
+        <button class="nav-btn" onclick="logout()">🚪 Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <strong id="topbar-title" style="font-size:15px;">Dashboard Presensi</strong>
+          <div id="topbar-date" style="font-size:11px;color:var(--muted);"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="text-align:right;">
+            <div id="user-name" style="font-size:13px;font-weight:700;">-</div>
+            <div id="user-role" style="font-size:11px;color:var(--muted);">-</div>
+          </div>
+          <button class="btn btn-ghost" style="min-height:36px;padding:0 12px;font-size:12px;" onclick="logout()">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="spa-view">
+          <div class="bento">
+            <div class="card"><div class="stat-label">Hadir Hari Ini</div><div id="stat-hadir" class="stat-val c-emerald">0</div></div>
+            <div class="card"><div class="stat-label">Izin / Sakit</div><div id="stat-izin" class="stat-val c-amber">0</div></div>
+            <div class="card"><div class="stat-label">Alpa</div><div id="stat-alpa" class="stat-val c-rose">0</div></div>
+            <div class="card"><div class="stat-label">Sudah Pulang</div><div id="stat-pulang" class="stat-val c-blue">0</div></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="margin:0;font-size:15px;">Log Presensi Hari Ini</h3>
+              <button class="btn btn-ghost" style="min-height:34px;font-size:12px;" onclick="loadDashboard()">↻ Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Masuk</th><th>Status</th><th>Pulang</th></tr>
+                </thead>
+                <tbody id="recent-tbody">
+                  <tr><td colspan="6" style="color:var(--muted);text-align:center;">Belum ada presensi hari ini.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SCAN QR -->
+        <section id="view-scan" class="spa-view hidden">
+          <div class="card" style="max-width:500px;margin:0 auto;">
+            <div class="row" style="margin-bottom:10px;">
+              <button id="m-in" class="btn btn-primary" style="flex:1;" onclick="setMode('IN')">🟢 Absen Masuk</button>
+              <button id="m-out" class="btn btn-ghost" style="flex:1;" onclick="setMode('OUT')">🔵 Absen Pulang</button>
+            </div>
+
+            <div id="qr-reader"></div>
+
+            <div class="row" style="margin-bottom:12px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="startCam()">📷 Mulai Kamera</button>
+              <button class="btn btn-ghost" style="flex:1;" onclick="stopCam()">⏹ Stop</button>
+            </div>
+
+            <form class="row" onsubmit="manualScan(event)">
+              <input id="nis" class="input" style="margin:0;flex:1;" type="text" placeholder="Ketik NIS (mis: 2026001)" required />
+              <button class="btn btn-primary" type="submit">Catat</button>
+            </form>
+
+            <div id="scan-result" class="msg-box hidden"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: IZIN & SAKIT -->
+        <section id="view-leave" class="spa-view hidden">
+          <div class="card">
+            <h3 style="margin:0 0 6px;">Izin & Sakit</h3>
+            <p style="margin:0;font-size:13px;color:var(--muted);">Modul pengajuan izin/sakit & persetujuan guru akan diaktifkan pada <strong>Milestone 4</strong>.</p>
+          </div>
+        </section>
+
+        <!-- VIEW: ALERTS -->
+        <section id="view-alerts" class="spa-view hidden">
+          <div class="card">
+            <h3 style="margin:0 0 6px;">Peringatan Alpa Berulang</h3>
+            <p style="margin:0;font-size:13px;color:var(--muted);">Deteksi otomatis alpa berulang & notifikasi WhatsApp akan diaktifkan pada <strong>Milestone 5</strong>.</p>
+          </div>
+        </section>
+      </main>
     </div>
 
-    <div class="row">
-      <button id="m-in" class="btn btn-primary" onclick="setMode('IN')">🟢 Masuk</button>
-      <button id="m-out" class="btn btn-ghost" onclick="setMode('OUT')">🔵 Pulang</button>
-    </div>
-
-    <div id="qr-reader"></div>
-
-    <div class="row">
-      <button class="btn btn-primary" onclick="startCam()">📷 Mulai Kamera</button>
-      <button class="btn btn-ghost" onclick="stopCam()">⏹ Stop</button>
-    </div>
-
-    <form class="row" onsubmit="manualScan(event)" style="margin-bottom:0;">
-      <input id="nis" class="input" style="margin:0;" type="text" placeholder="Atau ketik NIS (mis: 2026001)" required />
-      <button class="btn btn-primary" style="flex:0;padding:0 16px;">Catat</button>
-    </form>
-
-    <div id="result"></div>
+    <nav class="bottom-nav">
+      <button class="active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span>Dashboard</button>
+      <button data-view="scan" onclick="switchView('scan')"><span>📷</span>Scan QR</button>
+      <button data-view="leave" onclick="switchView('leave')"><span>📝</span>Izin</button>
+      <button data-view="alerts" onclick="switchView('alerts')"><span>⚠️</span>Alert</button>
+    </nav>
   </div>
 
   <script>
-    // ⚠️ GANTI dengan Web App URL (/exec) dari Google Apps Script Anda
+    // ⚠️ GANTI dengan Web App URL (/exec) Google Apps Script Anda
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwhE05skEF6L9VW_gcMBFGQGRXnu60hAhQDS0C2swAtmLZjGfETE4ISfGu63PYmDEZCQg/exec';
 
     let mode = 'IN';
@@ -78,46 +237,115 @@
     async function callApi(action, payload = {}) {
       const res = await fetch(GAS_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Hindari CORS preflight OPTIONS di GAS
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, payload })
       });
       return res.json();
     }
 
-    async function doLogin(e) {
+    function toast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type === 'ok' ? 't-ok' : type === 'err' ? 't-err' : 't-info'}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('login-btn');
-      btn.disabled = true; btn.textContent = 'Memeriksa...';
+      const errBox = document.getElementById('login-err');
+      errBox.classList.add('hidden');
+      btn.disabled = true; btn.textContent = 'Memverifikasi...';
       try {
         const res = await callApi('loginWithPin', {
-          username: document.getElementById('u').value.trim(),
-          pin: document.getElementById('p').value.trim()
+          username: document.getElementById('login-u').value.trim(),
+          pin: document.getElementById('login-p').value.trim()
         });
         if (!res.success) {
-          const m = document.getElementById('login-msg');
-          m.className = 'err'; m.textContent = res.message;
+          errBox.textContent = res.message;
+          errBox.classList.remove('hidden');
           return;
         }
         sessionStorage.setItem('pp_user', JSON.stringify(res.data));
-        showScanner(res.data);
+        showApp(res.data);
       } catch (err) {
-        alert('Gagal terhubung ke API GAS: ' + err.message);
+        errBox.textContent = 'Gagal terhubung ke API: ' + err.message;
+        errBox.classList.remove('hidden');
       } finally {
-        btn.disabled = false; btn.textContent = 'Masuk';
+        btn.disabled = false; btn.textContent = 'Masuk ke Dashboard';
       }
     }
 
-    function showScanner(user) {
-      document.getElementById('login-box').classList.add('hidden');
-      document.getElementById('scan-box').classList.remove('hidden');
-      document.getElementById('user-label').textContent = `${user.full_name} (${user.role})`;
+    function showApp(user) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('user-name').textContent = user.full_name;
+      document.getElementById('user-role').textContent = user.role;
+      document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      loadBootstrap();
+      loadDashboard();
     }
 
     function logout() {
       stopCam();
       sessionStorage.removeItem('pp_user');
-      document.getElementById('scan-box').classList.add('hidden');
-      document.getElementById('login-box').classList.remove('hidden');
+      document.getElementById('login-p').value = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function switchView(view) {
+      const titles = { dashboard: 'Dashboard Presensi', scan: 'Scan QR Kelas', leave: 'Izin & Sakit', alerts: 'Peringatan Alpa' };
+      document.querySelectorAll('.spa-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.getElementById('topbar-title').textContent = titles[view] || 'Presensi';
+      document.querySelectorAll('[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+      if (view !== 'scan') stopCam();
+      if (view === 'dashboard') loadDashboard();
+    }
+
+    async function loadBootstrap() {
+      try {
+        const res = await callApi('getBootstrapData');
+        if (!res.success) return;
+        document.getElementById('login-school').textContent = res.data.school_name;
+        document.getElementById('sidebar-school').textContent = res.data.school_name;
+        if (res.data.theme_color) document.documentElement.style.setProperty('--brand', res.data.theme_color);
+      } catch (_) {}
+    }
+
+    async function loadDashboard() {
+      try {
+        const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
+        const classId = user.role === 'WALI_KELAS' ? (user.assigned_class || '') : '';
+        const res = await callApi('getTodayDashboardSummary', { classId });
+        if (!res.success) return;
+        document.getElementById('stat-hadir').textContent = res.data.hadir;
+        document.getElementById('stat-izin').textContent = res.data.izin;
+        document.getElementById('stat-alpa').textContent = res.data.alpa;
+        document.getElementById('stat-pulang').textContent = res.data.pulang;
+
+        const tbody = document.getElementById('recent-tbody');
+        const logs = res.data.recent_logs || [];
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;">Belum ada presensi hari ini.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td>${l.nis}</td>
+            <td><strong>${l.name}</strong></td>
+            <td>${l.class_id}</td>
+            <td>${l.check_in_time}</td>
+            <td><span class="pill ${l.check_in_status === 'TERLAMBAT' ? 'pill-late' : 'pill-ok'}">${l.check_in_status}</span></td>
+            <td>${l.check_out_time}</td>
+          </tr>
+        `).join('');
+      } catch (_) {}
     }
 
     function setMode(m) {
@@ -128,10 +356,21 @@
 
     async function startCam() {
       if (scanner) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showScanMsg(false, 'Akses kamera diblokir. Buka melalui HTTPS (GitHub Pages) atau http://localhost.');
+        return;
+      }
       try {
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          showScanMsg(false, 'Tidak ada kamera yang terdeteksi di perangkat ini.');
+          return;
+        }
+        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label));
+        const cameraId = backCam ? backCam.id : cameras[0].id;
         scanner = new Html5Qrcode('qr-reader');
         await scanner.start(
-          { facingMode: 'environment' },
+          cameraId,
           { fps: 10, qrbox: { width: 220, height: 220 } },
           async (text) => {
             if (cooldown) return;
@@ -143,7 +382,8 @@
         );
       } catch (err) {
         scanner = null;
-        showResult(false, 'Izin kamera ditolak atau tidak tersedia: ' + err.message);
+        const msg = typeof err === 'string' ? err : (err?.message || JSON.stringify(err));
+        showScanMsg(false, 'Izin kamera ditolak atau tidak tersedia: ' + msg);
       }
     }
 
@@ -164,22 +404,24 @@
       const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
       try {
         const res = await callApi('recordAttendanceByQr', {
-          code, mode, recordedBy: user.user_id || 'WEB_EXT'
+          code, mode, recordedBy: user.user_id || 'WEB_GHPAGES'
         });
-        showResult(res.success, res.message);
+        showScanMsg(res.success, res.message);
+        toast(res.message, res.success ? 'ok' : 'err');
+        if (res.success) loadDashboard();
       } catch (err) {
-        showResult(false, 'Gagal menyimpan: ' + err.message);
+        showScanMsg(false, 'Gagal menyimpan: ' + err.message);
       }
     }
 
-    function showResult(ok, msg) {
-      const el = document.getElementById('result');
-      el.className = ok ? 'ok' : 'err';
+    function showScanMsg(ok, msg) {
+      const el = document.getElementById('scan-result');
+      el.className = `msg-box ${ok ? 'msg-ok' : 'msg-err'}`;
       el.textContent = msg;
     }
 
     const saved = sessionStorage.getItem('pp_user');
-    if (saved) try { showScanner(JSON.parse(saved)); } catch (_) {}
+    if (saved) try { showApp(JSON.parse(saved)); } catch (_) {}
   </script>
 </body>
 </html>
