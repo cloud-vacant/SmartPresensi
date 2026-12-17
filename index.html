@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PresensiPintar — Live QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --brand: #0f766e; --bg: #f1f5f9; --surface: #fff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .card { max-width: 480px; margin: 24px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .btn { flex: 1; min-height: 44px; border: none; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-ghost { background: #fff; color: var(--muted); border: 1px solid var(--border); }
+    .input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; margin-bottom: 10px; }
+    #qr-reader { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; }
+    #result { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; display: none; }
+    .ok { background: #ecfdf5; color: #065f46; display: block !important; }
+    .err { background: #fff1f2; color: #9f1239; display: block !important; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login-box" class="card">
+    <h1>PresensiPintar</h1>
+    <p class="sub">Live QR Scanner • Terhubung ke Google Sheets</p>
+    <form onsubmit="doLogin(event)">
+      <input id="u" class="input" type="text" placeholder="Username (contoh: admin / guru1)" required />
+      <input id="p" class="input" type="password" inputmode="numeric" placeholder="PIN Akses" required />
+      <button id="login-btn" class="btn btn-primary" style="width:100%;">Masuk</button>
+    </form>
+    <div id="login-msg"></div>
+  </div>
+
+  <!-- SCANNER -->
+  <div id="scan-box" class="card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <h1 style="margin:0;">Scan QR Kelas</h1>
+        <div id="user-label" class="sub" style="margin:0;"></div>
+      </div>
+      <button class="btn btn-ghost" style="flex:0;padding:0 12px;" onclick="logout()">Keluar</button>
+    </div>
+
+    <div class="row">
+      <button id="m-in" class="btn btn-primary" onclick="setMode('IN')">🟢 Masuk</button>
+      <button id="m-out" class="btn btn-ghost" onclick="setMode('OUT')">🔵 Pulang</button>
+    </div>
+
+    <div id="qr-reader"></div>
+
+    <div class="row">
+      <button class="btn btn-primary" onclick="startCam()">📷 Mulai Kamera</button>
+      <button class="btn btn-ghost" onclick="stopCam()">⏹ Stop</button>
+    </div>
+
+    <form class="row" onsubmit="manualScan(event)" style="margin-bottom:0;">
+      <input id="nis" class="input" style="margin:0;" type="text" placeholder="Atau ketik NIS (mis: 2026001)" required />
+      <button class="btn btn-primary" style="flex:0;padding:0 16px;">Catat</button>
+    </form>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // ⚠️ GANTI dengan Web App URL (/exec) dari Google Apps Script Anda
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwhE05skEF6L9VW_gcMBFGQGRXnu60hAhQDS0C2swAtmLZjGfETE4ISfGu63PYmDEZCQg/exec';
+
+    let mode = 'IN';
+    let scanner = null;
+    let cooldown = false;
+
+    async function callApi(action, payload = {}) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Hindari CORS preflight OPTIONS di GAS
+        body: JSON.stringify({ action, payload })
+      });
+      return res.json();
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true; btn.textContent = 'Memeriksa...';
+      try {
+        const res = await callApi('loginWithPin', {
+          username: document.getElementById('u').value.trim(),
+          pin: document.getElementById('p').value.trim()
+        });
+        if (!res.success) {
+          const m = document.getElementById('login-msg');
+          m.className = 'err'; m.textContent = res.message;
+          return;
+        }
+        sessionStorage.setItem('pp_user', JSON.stringify(res.data));
+        showScanner(res.data);
+      } catch (err) {
+        alert('Gagal terhubung ke API GAS: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Masuk';
+      }
+    }
+
+    function showScanner(user) {
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('scan-box').classList.remove('hidden');
+      document.getElementById('user-label').textContent = `${user.full_name} (${user.role})`;
+    }
+
+    function logout() {
+      stopCam();
+      sessionStorage.removeItem('pp_user');
+      document.getElementById('scan-box').classList.add('hidden');
+      document.getElementById('login-box').classList.remove('hidden');
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('m-in').className = m === 'IN' ? 'btn btn-primary' : 'btn btn-ghost';
+      document.getElementById('m-out').className = m === 'OUT' ? 'btn btn-primary' : 'btn btn-ghost';
+    }
+
+    async function startCam() {
+      if (scanner) return;
+      try {
+        scanner = new Html5Qrcode('qr-reader');
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          async (text) => {
+            if (cooldown) return;
+            cooldown = true;
+            await submitCode(text);
+            setTimeout(() => { cooldown = false; }, 2500);
+          },
+          () => {}
+        );
+      } catch (err) {
+        scanner = null;
+        showResult(false, 'Izin kamera ditolak atau tidak tersedia: ' + err.message);
+      }
+    }
+
+    async function stopCam() {
+      if (!scanner) return;
+      try { await scanner.stop(); scanner.clear(); } catch (_) {}
+      scanner = null;
+    }
+
+    async function manualScan(e) {
+      e.preventDefault();
+      const input = document.getElementById('nis');
+      await submitCode(input.value.trim());
+      input.value = '';
+    }
+
+    async function submitCode(code) {
+      const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
+      try {
+        const res = await callApi('recordAttendanceByQr', {
+          code, mode, recordedBy: user.user_id || 'WEB_EXT'
+        });
+        showResult(res.success, res.message);
+      } catch (err) {
+        showResult(false, 'Gagal menyimpan: ' + err.message);
+      }
+    }
+
+    function showResult(ok, msg) {
+      const el = document.getElementById('result');
+      el.className = ok ? 'ok' : 'err';
+      el.textContent = msg;
+    }
+
+    const saved = sessionStorage.getItem('pp_user');
+    if (saved) try { showScanner(JSON.parse(saved)); } catch (_) {}
+  </script>
+</body>
+</html>
