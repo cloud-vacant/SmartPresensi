@@ -202,9 +202,38 @@
 
         <!-- VIEW: IZIN & SAKIT -->
         <section id="view-leave" class="spa-view hidden">
+          <div class="card" style="margin-bottom:16px;">
+            <h3 style="margin:0 0 12px;font-size:15px;">Form Pengajuan Izin / Sakit</h3>
+            <form onsubmit="handleLeaveSubmit(event)">
+              <div class="row" style="flex-wrap:wrap;">
+                <input id="lv-nis" class="input" style="flex:1;min-width:140px;" type="text" placeholder="NIS Siswa (mis: 2026002)" required />
+                <input id="lv-date" class="input" style="flex:1;min-width:140px;" type="date" required />
+                <select id="lv-type" class="input" style="flex:1;min-width:120px;">
+                  <option value="IZIN">IZIN</option>
+                  <option value="SAKIT">SAKIT</option>
+                </select>
+              </div>
+              <input id="lv-reason" class="input" type="text" placeholder="Alasan izin/sakit..." required />
+              <input id="lv-attach" class="input" type="url" placeholder="Link bukti foto/surat dokter Google Drive (opsional)" />
+              <button id="lv-submit-btn" class="btn btn-primary" type="submit">Kirim Pengajuan</button>
+            </form>
+          </div>
+
           <div class="card">
-            <h3 style="margin:0 0 6px;">Izin & Sakit</h3>
-            <p style="margin:0;font-size:13px;color:var(--muted);">Modul pengajuan izin/sakit & persetujuan guru akan diaktifkan pada <strong>Milestone 4</strong>.</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="margin:0;font-size:15px;">Antrean Verifikasi Izin & Sakit</h3>
+              <button class="btn btn-ghost" style="min-height:34px;font-size:12px;" onclick="loadLeaves()">↻ Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Tanggal</th><th>Siswa</th><th>Jenis</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="leave-tbody">
+                  <tr><td colspan="6" style="color:var(--muted);text-align:center;">Belum ada pengajuan izin/sakit.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -306,6 +335,7 @@
       document.querySelectorAll('[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
       if (view !== 'scan') stopCam();
       if (view === 'dashboard') loadDashboard();
+      if (view === 'leave') loadLeaves();
     }
 
     async function loadBootstrap() {
@@ -411,6 +441,88 @@
         if (res.success) loadDashboard();
       } catch (err) {
         showScanMsg(false, 'Gagal menyimpan: ' + err.message);
+      }
+    }
+
+    // Set default tanggal hari ini pada form izin
+    document.getElementById('lv-date').value = new Date().toISOString().slice(0, 10);
+
+    async function loadLeaves() {
+      const tbody = document.getElementById('leave-tbody');
+      try {
+        const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
+        const classId = user.role === 'WALI_KELAS' ? (user.assigned_class || '') : '';
+        const res = await callApi('getLeaveRequests', { classId });
+        if (!res.success) return;
+
+        const rows = res.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;">Belum ada pengajuan izin/sakit.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+          const pillCls = r.status === 'DISETUJUI' ? 'pill-ok' : r.status === 'DITOLAK' ? 'pill-late' : '';
+          const actions = r.status === 'MENUNGGU'
+            ? `<button class="btn btn-primary" style="min-height:30px;padding:0 10px;font-size:12px;margin-right:4px;" onclick="handleReviewLeave('${r.request_id}','DISETUJUI')">Setuju</button>
+               <button class="btn btn-ghost" style="min-height:30px;padding:0 10px;font-size:12px;" onclick="handleReviewLeave('${r.request_id}','DITOLAK')">Tolak</button>`
+            : `<span style="font-size:12px;color:var(--muted);">Selesai</span>`;
+          const bukti = r.attachment_url ? ` (<a href="${r.attachment_url}" target="_blank">Bukti</a>)` : '';
+          return `
+            <tr>
+              <td>${r.date}</td>
+              <td><strong>${r.student_name}</strong><br/><span style="font-size:11px;color:var(--muted);">${r.nis} • ${r.class_id}</span></td>
+              <td>${r.type}</td>
+              <td>${r.reason}${bukti}</td>
+              <td><span class="pill ${pillCls}">${r.status}</span></td>
+              <td>${actions}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        toast('Gagal memuat daftar izin: ' + err.message, 'err');
+      }
+    }
+
+    async function handleLeaveSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('lv-submit-btn');
+      btn.disabled = true; btn.textContent = 'Mengirim...';
+      try {
+        const res = await callApi('submitLeaveRequest', {
+          nis: document.getElementById('lv-nis').value.trim(),
+          date: document.getElementById('lv-date').value,
+          type: document.getElementById('lv-type').value,
+          reason: document.getElementById('lv-reason').value.trim(),
+          attachment_url: document.getElementById('lv-attach').value.trim()
+        });
+        toast(res.message, res.success ? 'ok' : 'err');
+        if (res.success) {
+          document.getElementById('lv-nis').value = '';
+          document.getElementById('lv-reason').value = '';
+          document.getElementById('lv-attach').value = '';
+          loadLeaves();
+        }
+      } catch (err) {
+        toast('Gagal mengirim izin: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Kirim Pengajuan';
+      }
+    }
+
+    async function handleReviewLeave(requestId, decision) {
+      const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
+      try {
+        const res = await callApi('reviewLeaveRequest', {
+          requestId, decision, reviewedBy: user.user_id || 'GURU'
+        });
+        toast(res.message, res.success ? 'ok' : 'err');
+        if (res.success) {
+          loadLeaves();
+          loadDashboard();
+        }
+      } catch (err) {
+        toast('Gagal memproses verifikasi: ' + err.message, 'err');
       }
     }
 
