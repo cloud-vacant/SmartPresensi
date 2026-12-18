@@ -151,6 +151,26 @@
       <main class="content">
         <!-- VIEW: DASHBOARD -->
         <section id="view-dashboard" class="spa-view">
+          <div class="card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+              <h3 style="margin:0;font-size:15px;">Rekap Bulanan & Ekspor Laporan</h3>
+              <div class="row" style="align-items:center;">
+                <input id="rep-month" class="input" style="margin:0;min-height:36px;padding:4px 10px;width:150px;" type="month" />
+                <button class="btn btn-primary" style="min-height:36px;font-size:12px;" onclick="loadMonthlyReport()">Tampilkan</button>
+                <button class="btn btn-ghost" style="min-height:36px;font-size:12px;" onclick="exportMonthlyCsv()">⬇ CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>%</th></tr>
+                </thead>
+                <tbody id="report-tbody">
+                  <tr><td colspan="9" style="color:var(--muted);text-align:center;">Pilih bulan lalu klik Tampilkan.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
           <div class="bento">
             <div class="card"><div class="stat-label">Hadir Hari Ini</div><div id="stat-hadir" class="stat-val c-emerald">0</div></div>
             <div class="card"><div class="stat-label">Izin / Sakit</div><div id="stat-izin" class="stat-val c-amber">0</div></div>
@@ -595,6 +615,69 @@
       } catch (err) {
         toast('Gagal mengirim notifikasi: ' + err.message, 'err');
       }
+    }
+
+    let lastReportData = null;
+    document.getElementById('rep-month').value = new Date().toISOString().slice(0, 7);
+
+    async function loadMonthlyReport() {
+      const tbody = document.getElementById('report-tbody');
+      const month = document.getElementById('rep-month').value;
+      try {
+        const user = JSON.parse(sessionStorage.getItem('pp_user') || '{}');
+        const classId = user.role === 'WALI_KELAS' ? (user.assigned_class || '') : '';
+        const res = await callApi('getMonthlyReport', { month, classId });
+        if (!res.success) return toast(res.message, 'err');
+
+        lastReportData = res.data;
+        const rows = res.data.rows || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);text-align:center;">Tidak ada data siswa.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${r.nis}</td>
+            <td><strong>${r.student_name}</strong></td>
+            <td>${r.class_id}</td>
+            <td>${r.hadir}</td>
+            <td>${r.terlambat}</td>
+            <td>${r.izin}</td>
+            <td>${r.sakit}</td>
+            <td>${r.alpa}</td>
+            <td><span class="pill ${r.attendance_pct >= 75 ? 'pill-ok' : 'pill-late'}">${r.attendance_pct}%</span></td>
+          </tr>
+        `).join('');
+        toast(`Rekap ${month} dimuat (${res.data.active_days} hari aktif)`, 'ok');
+      } catch (err) {
+        toast('Gagal memuat rekap: ' + err.message, 'err');
+      }
+    }
+
+    function exportMonthlyCsv() {
+      if (!lastReportData || !lastReportData.rows || !lastReportData.rows.length) {
+        return toast('Klik "Tampilkan" terlebih dahulu sebelum ekspor CSV.', 'info');
+      }
+      const headers = ['NIS', 'Nama Siswa', 'Kelas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Hari Aktif', 'Persentase (%)'];
+      const lines = [headers.join(',')];
+      lastReportData.rows.forEach(r => {
+        lines.push([
+          r.nis,
+          `"${String(r.student_name).replace(/"/g, '""')}"`,
+          r.class_id,
+          r.hadir, r.terlambat, r.izin, r.sakit, r.alpa,
+          r.total_days, r.attendance_pct
+        ].join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Presensi_${lastReportData.month}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function showScanMsg(ok, msg) {
