@@ -895,38 +895,136 @@
       toast('Mode scan: ' + label, 'info');
     }
 
+    /* Identifikasi jenis kegagalan kamera agar pesannya tepat sasaran
+     * (NotReadableError ≠ izin ditolak; itu berarti kamera sibuk/dipakai aplikasi lain). */
+    function explainCamError(err) {
+      const name = (err && err.name) ? String(err.name) : '';
+      const msg = typeof err === 'string' ? err : ((err && err.message) ? String(err.message) : '');
+      const all = (name + ' ' + msg).toLowerCase();
+      if (all.includes('notallowederror') || all.includes('permission denied') || all.includes('permissiondenied')) {
+        return {
+          kind: 'permission',
+          title: 'Izin kamera ditolak oleh browser atau sistem operasi.',
+          steps: [
+            'Klik ikon kamera/engsel di address bar → pilih "Izinkan" (Allow), lalu muat ulang halaman ini.',
+            'Di HP: Pengaturan → Aplikasi → Browser → Izin → Kamera → Izinkan.'
+          ],
+          raw: name || msg
+        };
+      }
+      if (all.includes('notreadableerror') || all.includes('trackstarterror') ||
+          all.includes('could not start video') || all.includes('cannot start video')) {
+        return {
+          kind: 'busy',
+          title: 'Kamera tidak dapat dibuka — kemungkinan sedang dipakai aplikasi lain (NotReadableError).',
+          steps: [
+            'Tutup aplikasi lain yang sedang memakai kamera: Zoom, Google Meet, Teams, OBS, atau aplikasi Kamera bawaan.',
+            'Tutup tab/jendela browser lain yang membuka kamera (termasuk vacant.web.id di tab lain), lalu muat ulang halaman ini.',
+            'Laptop: cek penutup fisik kamera & tombol Fn pengaktif kamera. Windows: Settings → Privacy & security → Camera.',
+            'Jika masih gagal juga, mulai ulang perangkat, lalu tekan tombol "Coba Lagi" di bawah.'
+          ],
+          raw: msg || name
+        };
+      }
+      if (all.includes('notfounderror') || all.includes('devicesnotfounderror') ||
+          all.includes('requested device not found') || all.includes('no camera')) {
+        return {
+          kind: 'notfound',
+          title: 'Kamera tidak terdeteksi di perangkat ini.',
+          steps: [
+            'Pastikan perangkat punya kamera dan sedang aktif (uji dulu dengan aplikasi kamera bawaan).',
+            'Untuk kamera eksternal (USB): cek kabel/koneksi, lalu tekan "Coba Lagi".'
+          ],
+          raw: msg || name
+        };
+      }
+      if (all.includes('overconstrainederror') || all.includes('constraintnotsatisfied')) {
+        return {
+          kind: 'constraint',
+          title: 'Kamera tidak mendukung pengaturan pemindaian QR.',
+          steps: ['Perbarui driver kamera atau gunakan perangkat lain, lalu tekan "Coba Lagi".'],
+          raw: msg || name
+        };
+      }
+      return {
+        kind: 'other',
+        title: 'Kamera gagal dijalankan.',
+        steps: ['Tekan "Coba Lagi". Jika masih gagal, mulai ulang browser atau perangkat Anda.'],
+        raw: msg || name || JSON.stringify(err)
+      };
+    }
+
+    /* Tampilkan diagnosis kamera yang spesifik + tombol Coba Lagi */
+    function showCamError(info) {
+      const el = document.getElementById('scan-result');
+      el.className = 'msg-box msg-err';
+      el.innerHTML =
+        '<div style="font-weight:700;">' + esc(info.title) + '</div>' +
+        '<div style="margin-top:6px;">' + info.steps.map(s => '• ' + esc(s)).join('<br>') + '</div>' +
+        (info.raw ? '<div style="margin-top:6px;font-size:12px;opacity:.8;">Detail: ' + esc(info.raw) + '</div>' : '') +
+        '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="retryCam()">🔄 Coba Lagi</button></div>';
+      el.classList.remove('hidden');
+    }
+
+    async function retryCam() {
+      await stopCam();
+      await startCam();
+    }
+
     async function startCam() {
-      if (scanner) return;
+      if (scanner) { toast('Kamera sudah aktif.', 'info'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showScanMsg(false, 'Akses kamera diblokir. Buka melalui HTTPS (GitHub Pages) atau http://localhost.');
         return;
       }
+      let cameras = [];
       try {
-        const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || cameras.length === 0) {
-          showScanMsg(false, 'Tidak ada kamera yang terdeteksi di perangkat ini.');
-          return;
-        }
-        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label));
-        const cameraId = backCam ? backCam.id : cameras[0].id;
-        scanner = new Html5Qrcode('qr-reader');
-        await scanner.start(
-          cameraId,
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          async (text) => {
-            if (scanCooldown) return;
-            scanCooldown = true;
-            await submitCode(text);
-            setTimeout(() => { scanCooldown = false; }, 2500);
-          },
-          () => {}
-        );
-        showScanMsg(true, 'Kamera aktif — arahkan QR siswa ke dalam kotak.');
+        cameras = await Html5Qrcode.getCameras();
       } catch (err) {
-        scanner = null;
-        const msg = typeof err === 'string' ? err : (err && err.message ? err.message : JSON.stringify(err));
-        showScanMsg(false, 'Izin kamera ditolak atau tidak tersedia: ' + msg);
+        showCamError(explainCamError(err));
+        return;
       }
+      if (!cameras || cameras.length === 0) {
+        showCamError({
+          kind: 'notfound',
+          title: 'Tidak ada kamera yang terdeteksi di perangkat ini.',
+          steps: ['Pastikan perangkat memiliki kamera dan sedang aktif, lalu tekan "Coba Lagi".'],
+          raw: ''
+        });
+        return;
+      }
+      // Prioritaskan kamera belakang; jika kamera pertama gagal (mis. dipakai aplikasi lain), coba kamera berikutnya.
+      const ordered = [...cameras].sort((a, b) =>
+        (/back|rear|environment/i.test(b.label) ? 1 : 0) - (/back|rear|environment/i.test(a.label) ? 1 : 0));
+      let lastInfo = null;
+      for (let i = 0; i < ordered.length; i++) {
+        const cam = ordered[i];
+        try {
+          scanner = new Html5Qrcode('qr-reader');
+          await scanner.start(
+            cam.id,
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            async (text) => {
+              if (scanCooldown) return;
+              scanCooldown = true;
+              await submitCode(text);
+              setTimeout(() => { scanCooldown = false; }, 2500);
+            },
+            () => {}
+          );
+          showScanMsg(true, 'Kamera aktif' + (cam.label ? ' (' + esc(cam.label) + ')' : '') + ' — arahkan QR siswa ke dalam kotak.');
+          return;
+        } catch (err) {
+          await stopCam();
+          lastInfo = explainCamError(err);
+          // Kalau izinnya ditolak, kamera lain pasti gagal juga — langsung tampilkan penjelasan.
+          if (lastInfo.kind === 'permission') {
+            showCamError(lastInfo);
+            return;
+          }
+        }
+      }
+      showCamError(lastInfo || { kind: 'other', title: 'Kamera gagal dijalankan.', steps: ['Tekan "Coba Lagi".'], raw: '' });
     }
 
     async function stopCam() {
