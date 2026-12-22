@@ -1182,9 +1182,11 @@
       const headers = ['NIS', 'Nama Siswa', 'Kelas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Hari Aktif', 'Persentase (%)'];
       const lines = [headers.join(',')];
       lastReportData.rows.forEach(r => {
+        // Nama dibungkus kutip ganda; kutip di dalam nama di-dobel (standar CSV)
+        const safeName = '"' + String(r.student_name).replace(/"/g, '""') + '"';
         lines.push([
           r.nis,
-          `"${String(r.student_name).replace(/"/g, '""')}",
+          safeName,
           r.class_id,
           r.hadir, r.terlambat, r.izin, r.sakit, r.alpa,
           r.total_days, r.attendance_pct
