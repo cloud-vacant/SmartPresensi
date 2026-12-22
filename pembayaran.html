@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pembayaran Paket — PresensiPintar Cloud</title>
+<meta name="description" content="Buat tagihan langganan paket PresensiPintar: transfer manual dengan kode unik atau link pembayaran, lalu aktivasi mandiri." />
+<style>
+  :root {
+    --brand: #0f766e; --brand-dark: #115e59; --brand-light: #14b8a6;
+    --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+    --text: #0f172a; --muted: #64748b;
+    --ok: #059669; --err: #dc2626; --warn: #d97706;
+    --radius: 16px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.08);
+    --shadow-md: 0 8px 24px rgba(15,23,42,.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  .topnav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topnav .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-light)); color: #fff; display: grid; place-items: center; font-size: 17px; }
+  .brand small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .4px; }
+  .navlinks { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+  .navlinks a { color: var(--muted); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .navlinks a:hover { color: var(--brand); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 12px; padding: 12px 20px; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; transition: .15s; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-ghost { background: transparent; color: var(--brand); border-color: transparent; }
+  .btn-ghost:hover { background: #ecfdf5; }
+  .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+  .btn-block { width: 100%; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .block { padding: 36px 0; }
+  .sec-head { text-align: center; margin-bottom: 24px; }
+  .sec-head h1 { font-size: 26px; margin-bottom: 6px; }
+  .sec-head p { color: var(--muted); font-size: 15px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 26px; }
+
+  label { display: block; font-weight: 700; font-size: 13px; margin: 14px 0 6px; }
+  .input { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: #fff; color: var(--text); }
+  .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .err-box { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
+  .err-box.show { display: block; }
+  .ok-box { display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
+  .ok-box.show { display: block; }
+
+  /* pilihan paket */
+  .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .plan-pick { border: 2px solid var(--border); border-radius: 14px; padding: 16px 18px; cursor: pointer; position: relative; background: #fff; transition: .15s; }
+  .plan-pick:hover { border-color: var(--brand-light); }
+  .plan-pick.sel { border-color: var(--brand); background: #f0fdfa; box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  .plan-pick h3 { font-size: 17px; }
+  .plan-pick .price { font-size: 20px; font-weight: 800; color: var(--brand); }
+  .plan-pick .price small { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .plan-pick ul { margin: 8px 0 0 16px; color: var(--muted); font-size: 13px; }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid var(--border); background: #fff; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; cursor: pointer; transition: .15s; }
+  .chip:hover { border-color: var(--brand-light); }
+  .chip.sel { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+  .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .method-pick { border: 2px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: #fff; }
+  .method-pick.sel { border-color: var(--brand); background: #f0fdfa; }
+  .method-pick .t { font-weight: 800; font-size: 14px; }
+  .method-pick .d { font-size: 12.5px; color: var(--muted); }
+  .method-pick.off { opacity: .45; cursor: not-allowed; }
+
+  .summary-box { background: #f0fdfa; border: 1px dashed var(--brand-light); border-radius: 14px; padding: 16px 18px; margin-top: 18px; font-size: 14.5px; }
+  .summary-box .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  .summary-box .total { font-weight: 800; font-size: 18px; color: var(--brand); border-top: 1px solid #99f6e4; margin-top: 8px; padding-top: 10px; }
+
+  /* hasil tagihan */
+  .invoice-card { border: 2px solid #a7f3d0; background: #f0fdfa; border-radius: var(--radius); padding: 26px; }
+  .amount-box { background: #fff; border: 2px dashed var(--brand); border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+  .amount-box .amt { font-size: 26px; font-weight: 800; color: var(--brand-dark); }
+  .amount-box .sub { font-size: 12.5px; color: var(--muted); }
+  .bank-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-top: 10px; }
+  .bank-row .bank { font-weight: 800; min-width: 64px; }
+  .bank-row .no { font-family: Consolas, monospace; font-size: 16px; letter-spacing: 1px; }
+  .bank-row .nm { font-size: 12.5px; color: var(--muted); }
+  .steps-ol { margin: 12px 0 0 18px; font-size: 14.5px; }
+  .steps-ol li { margin-bottom: 6px; }
+
+  .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
+  .toast { background: #0f172a; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow-md); }
+  .toast.ok { background: #065f46; }
+  .toast.err { background: #991b1b; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 700px) {
+    .plan-grid, .method-grid { grid-template-columns: 1fr; }
+    .navlinks a.hide-mobile { display: none; }
+    .amount-box { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-badge">P</span><span>PresensiPintar<small>Cloud • Pembayaran</small></span></a>
+    <div class="navlinks">
+      <a href="tagihan.html" class="hide-mobile">Tagihan</a>
+      <a href="aktivasi.html" class="hide-mobile">Aktivasi</a>
+      <a class="btn btn-outline btn-sm" href="app.html">Masuk Aplikasi</a>
+    </div>
+  </div>
+</nav>
+
+<div class="block">
+  <div class="wrap">
+
+    <!-- ======== TAHAP 1: identitas sekolah ======== -->
+    <div id="stage-slug" class="card">
+      <div class="sec-head" style="margin-bottom:8px;">
+        <h1>Pembayaran &amp; Langganan Paket</h1>
+        <p>Masukkan alamat portal sekolah Anda untuk melanjutkan pembayaran atau perpanjangan.</p>
+      </div>
+      <label for="f-slug">Alamat Portal (slug) Sekolah</label>
+      <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" />
+      <div class="hint">Slug adalah nama alamat portal Anda, contoh: <b>vacant.web.id/app.html?t=sma5bdg</b> → slug-nya <b>sma5bdg</b>.</div>
+      <div class="err-box" id="err-slug"></div>
+      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="load-btn" onclick="loadBilling()">Lanjut →</button>
+        <a class="btn btn-outline" href="./">Belum punya portal? Daftar gratis</a>
+      </div>
+    </div>
+
+    <!-- ======== TAHAP 2: pilih paket ======== -->
+    <div id="stage-pick" class="card" hidden>
+      <div id="sub-banner" hidden></div>
+
+      <label>Pilih Paket</label>
+      <div class="plan-grid" id="plan-grid"></div>
+
+      <label>Durasi Berlangganan</label>
+      <div class="chips" id="cycle-chips"></div>
+      <div class="hint">Aktivasi/perpanjangan ditumpuk: bila paket masih aktif, masa baru dimulai setelah masa kini berakhir.</div>
+
+      <label>Metode Pembayaran</label>
+      <div class="method-grid" id="method-grid"></div>
+
+      < <div class="summary-box" id="summary-box"></div>
+
+      <div class="err-box" id="err-pick"></div>
+      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="create-btn" onclick="submitInvoice()">Buat Tagihan</button>
+        <a class="btn btn-ghost" href="tagihan.html">Lihat tagihan saya →</a>
+      </div>
+    </div>
+
+    <!-- ======== TAHAP 3: instruksi pembayaran ======== -->
+    <div id="stage-invoice" hidden>
+      <div class="invoice-card">
+        <div style="font-weight:800;font-size:13px;color:var(--ok);letter-spacing:.5px;">✓ TAGIHAN DIBUAT</div>
+        <h2 id="inv-id" style="font-size:22px;margin-top:2px;">—</h2>
+        <p id="inv-sub" style="color:var(--muted);font-size:14.5px;">—</p>
+
+        <div class="amount-box">
+          <div>
+            <div class="amt" id="inv-amount">—</div>
+            <div class="sub">Transfer <b>tepat</b> sampai 3 digit terakhir — itu kode unik tagihan Anda.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="copyText(document.getElementById('inv-amount').textContent, 'Nominal disalin.')">📋 Salin</button>
+        </div>
+
+        <div style="font-weight:800;font-size:14px;">Transfer ke salah satu rekening:</div>
+        <div id="bank-list"></div>
+
+        <ol class="steps-ol">
+          <li>Transfer <b>sesuai nominal di atas</b> (termasuk kode unik 3 digit terakhir).</li>
+          <li>Klik tombol <b>Konfirmasi via WhatsApp</b> di bawah — pesan sudah terisi otomatis.</li>
+          <li>Pembayaran diverifikasi penyedia (maks. 1×24 jam), atau minta <b>kode aktivasi</b> agar bisa aktif seketika lewat halaman <a href="aktivasi.html" style="color:var(--brand);font-weight:700;">Aktivasi</a>.</li>
+          <li>Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</li>
+        </ol>
+
+        <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-primary" id="wa-btn" target="_blank" rel="noopener" href="#">💬 Konfirmasi via WhatsApp</a>
+          <a class="btn btn-outline" id="tagihan-btn" href="#">Lihat Tagihan</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer class="block" style="padding-bottom:26px;">
+  <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+    <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ============================================================
+ * KONFIGURASI — samakan dengan backend (APP_CONFIG.SAAS.PLANS).
+ * API_URL kosong = mode demo (mock browser).
+ * ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbwhE05skEF6L9VW_gcMBFGQGRXnu60hAhQDS0C2swAtmLZjGfETE4ISfGu63PYmDEZCQg/exec',
+  APP_BASE_URL: 'https://vacant.web.id',
+  TRIAL_DAYS: 30,
+  PLANS: [
+    { id: 'TRIAL', name: 'Uji Coba', price: 'Gratis', period: '30 hari', price_num: 0, highlight: false,
+      features: ['Semua fitur inti', 'Siswa & guru tak terbatas', '1 sekolah', 'Bantuan via WhatsApp'] },
+    { id: 'PRO', name: 'Sekolah', price: 'Rp 15.000', period: 'per bulan', price_num: 15000, highlight: true,
+      features: ['Semua fitur TRIAL', 'WA otomatis ke orang tua', 'Laporan & ekspor CSV', 'Dukungan prioritas'] },
+    { id: 'GROUP', name: 'Yayasan', price: 'Rp 150.000', period: 'per bulan', price_num: 150000, highlight: false,
+      features: ['Hingga 10 sekolah', 'Dashboard gabungan (roadmap)', 'Manajer akun khusus', 'SLA dukungan 1×24 jam'] }
+  ],
+  CYCLES: [1, 3, 6, 12]
+};
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,29}$/;
+
+const state = {
+  slug: '',
+  billing: null,      // hasil getBillingInfo
+  plan: '',           // id paket terpilih
+  cycles: 1,
+  method: 'TRANSFER',
+  invoice: null       // hasil createInvoice
+};
+
+/* ---------------- Mock (mode demo) ---------------- */
+const MOCK_DB_KEY = 'pp_portal_mock_db';
+function mockTenants() { try { return JSON.parse(localStorage.getItem(MOCK_DB_KEY) || '{}'); } catch (_) { return {}; } }
+const MOCK_API = {
+  getBillingInfo(p) {
+    const t = mockTenants()[String(p.tenant || '').toLowerCase()];
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan di sesi demo — daftar dulu lewat portal.', code: 'TENANT_NOT_FOUND' };
+    const days = Math.ceil((new Date(t.trial_ends_at) - new Date()) / 86400000);
+    return {
+      success: true, message: 'demo', data: {
+        subscription: { slug: p.tenant, school_name: t.school_name, plan: 'TRIAL', status: 'TRIAL', state: days >= 0 ? 'TRIAL' : 'EXPIRED', days_left: days, ends_at: t.trial_ends_at, plan_ends_at: '', trial_ends_at: t.trial_ends_at },
+        invoices: [],
+        plans: CONFIG.PLANS,
+        payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {} }
+      }
+    };
+  },
+  createInvoice(p) {
+    const plan = CONFIG.PLANS.filter(x => x.id === p.plan)[0] || {};
+    const uniq = 100 + Math.floor(Math.random() * 900);
+    const amount = (plan.price_num || 0) * p.cycles + uniq;
+    return {
+      success: true, message: '(Demo) Tagihan dibuat.', data: {
+        invoice: { invoice_id: 'INV-DEMO-' + Date.now().toString().slice(-6), tenant_slug: p.tenant, school_name: 'Sekolah Demo', plan: p.plan, cycles: p.cycles, amount: amount, unique_code: uniq, method: p.method, status: 'PENDING' },
+        payment_info: MOCK_API.getBillingInfo({ tenant: p.tenant }).data.payment_info,
+        gateway_url: '',
+        confirm_wa_url: 'https://wa.me/6281234567890?text=' + encodeURIComponent('Konfirmasi pembayaran (demo) — nominal Rp ' + amount.toLocaleString('id-ID'))
+      }
+    };
+  }
+};
+
+/* ---------------- API ---------------- */
+async function api(action, payload) {
+  if (!CONFIG.API_URL) return MOCK_API[action](payload || {});
+  const res = await fetch(CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload: payload || {} })
+  });
+  return res.json();
+}
+
+/* ---------------- Util ---------------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function rp(n) { return 'Rp ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fmtDate(iso) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3) return iso || '-';
+  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return parseInt(p[2], 10) + ' ' + (bulan[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+}
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  $('toast-wrap').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+function copyText(txt, msg) {
+  const t = String(txt || '').trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(() => toast(msg || 'Disalin.', 'ok')).catch(() => toast(t, 'ok'));
+  } else { toast(t, 'ok'); }
+}
+function busy(btn, on, labelBusy) {
+  if (!btn) return;
+  if (on) { btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>' + (labelBusy || 'Memproses…'); }
+  else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+}
+
+/* ---------------- Tahap 1: identitas sekolah ---------------- */
+async function loadBilling() {
+  const box = $('err-slug');
+  box.classList.remove('show');
+  const slug = $('f-slug').value.trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) {
+    box.textContent = '• Format slug belum valid (huruf kecil/angka/tanda hubung, 3–30 karakter).';
+    box.classList.add('show');
+    return;
+  }
+  const btn = $('load-btn');
+  busy(btn, true, 'Memuat…');
+  try {
+    const r = await api('getBillingInfo', { tenant: slug });
+    if (!r.success) {
+      box.textContent = '• ' + (r.message || 'Sekolah tidak ditemukan.');
+      box.classList.add('show');
+      return;
+    }
+    state.slug = slug;
+    localStorage.setItem('pp_tenant', slug);
+    try { localStorage.setItem('pp_last_school', r.data.subscription.school_name || ''); } catch (_) {}
+    state.billing = r.data;
+    renderPicking();
+    $('stage-slug').hidden = true;
+    $('stage-pick').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    box.textContent = '• Gagal menghubungi server: ' + e.message;
+    box.classList.add('show');
+  }
+  busy(btn, false);
+}
+
+/* ---------------- Tahap 2: pilih paket ---------------- */
+function plans() { return (state.billing && state.billing.plans || CONFIG.PLANS).filter(p => p.id !== 'TRIAL'); }
+
+function renderPicking() {
+  // banner status langganan saat ini
+  const sub = state.billing.subscription;
+  const banner = $('sub-banner');
+  if (sub) {
+    let statusTxt = '';
+    if (sub.state === 'ACTIVE') {
+      statusTxt = 'Paket <b>' + esc(sub.plan) + '</b> aktif hingga <b>' + fmtDate(sub.ends_at) + '</b>'
+        + (sub.days_left !== null && sub.days_left <= 7 ? ' — segera perpanjang!' : '');
+    } else if (sub.state === 'TRIAL') {
+      statusTxt = 'Masa uji coba tersisa <b>' + Math.max(0, sub.days_left || 0) + ' hari</b> (berakhir ' + fmtDate(sub.ends_at) + ').';
+    } else if (sub.state === 'EXPIRED') {
+      statusTxt = 'Status: <b>Kedaluwarsa</b> sejak ' + fmtDate(sub.ends_at) + ' — berlangganan untuk mengaktifkan kembali.';
+    } else {
+      statusTxt = 'Status portal: <b>' + esc(sub.state) + '</b>.';
+    }
+    banner.innerHTML = '<div class="' + (sub.state === 'ACTIVE' ? 'ok-box' : 'err-box') + ' show" style="margin:0 0 16px;">'
+      + esc(state.billing.subscription.school_name) + ' — ' + statusTxt + '</div>';
+    banner.hidden = false;
+  }
+
+  // kartu paket
+  const pre = new URLSearchParams(location.search).get('plan');
+  state.plan = plans().some(p => p.id === pre) ? pre : (plans().filter(p => p.highlight)[0] || plans()[0] || {}).id || '';
+  $('plan-grid').innerHTML = plans().map(p => `
+    <div class="plan-pick${p.id === state.plan ? ' sel' : ''}" onclick="pickPlan('${p.id}')">
+      <h3>${esc(p.name)}</h3>
+      <div class="price">${esc(p.price)} <small>${esc(p.period)}</small></div>
+      <ul>${(p.features || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  // durasi
+  state.cycles = 1;
+  $('cycle-chips').innerHTML = CONFIG.CYCLES.map(c =>
+    `<button type="button" class="chip${c === 1 ? ' sel' : ''}" onclick="pickCycle(${c})">${c} bulan</button>`).join('');
+
+  // metode
+  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
+  const hasGw = !!(gateway[state.plan] || '').trim();
+  state.method = 'TRANSFER';
+  $('method-grid').innerHTML = `
+    <div class="method-pick sel" id="m-transfer" onclick="pickMethod('TRANSFER')">
+      <div class="t">🏦 Transfer Manual</div>
+      <div class="d">Transfer ke rekening bank + konfirmasi WA. Aktivasi 1×24 jam.</div>
+    </div>
+    <div class="method-pick${hasGw ? '' : ' off'}" id="m-gateway" onclick="pickMethod('GATEWAY')">
+      <div class="t">💳 Link Pembayaran</div>
+      <div class="d">${hasGw ? 'Bayar via payment page (Midtrans/Xendit) — QRIS, VA, e-wallet.' : 'Belum tersedia — hubungi penyedia untuk mengaktifkan.'}</div>
+    </div>`;
+
+  renderSummary();
+}
+
+function pickPlan(id) {
+  state.plan = id;
+  document.querySelectorAll('.plan-pick').forEach(el => el.classList.remove('sel'));
+  const idx = plans().map(p => p.id).indexOf(id);
+  if (idx >= 0) document.querySelectorAll('.plan-pick')[idx].classList.add('sel');
+  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
+  if (state.method === 'GATEWAY' && !(gateway[id] || '').trim()) pickMethod('TRANSFER');
+  renderSummary();
+}
+function pickCycle(c) {
+  state.cycles = c;
+  document.querySelectorAll('#cycle-chips .chip').forEach(el => el.classList.remove('sel'));
+  CONFIG.CYCLES.forEach((cc, i) => { if (cc === c) document.querySelectorAll('#cycle-chips .chip')[i].classList.add('sel'); });
+  renderSummary();
+}
+function pickMethod(m) {
+  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
+  if (m === 'GATEWAY' && !(gateway[state.plan] || '').trim()) return;
+  state.method = m;
+  $('m-transfer').classList.toggle('sel', m === 'TRANSFER');
+  $('m-gateway').classList.toggle('sel', m === 'GATEWAY');
+  renderSummary();
+}
+
+function renderSummary() {
+  const p = plans().filter(x => x.id === state.plan)[0] || {};
+  const base = (p.price_num || 0) * state.cycles;
+  const rows = [
+    ['Paket', esc(p.name || '-') + ' (' + esc(p.id || '-') + ')'],
+    ['Durasi', state.cycles + ' bulan'],
+    ['Harga paket', esc(p.price) + ' × ' + state.cycles + ' = ' + rp(base)],
+    ['Kode unik', 'Rp 1xx — 3 digit terakhir ditetapkan saat tagihan dibuat (untuk pencocokan transfer)'],
+    ['Metode', state.method === 'TRANSFER' ? 'Transfer Manual' : 'Link Pembayaran']
+  ];
+  $('summary-box').innerHTML =
+    rows.map(r => `<div class="row"><span style="color:var(--muted);">${r[0]}</span><span style="text-align:right;">${r[1]}</span></div>`).join('') +
+    `<div class="row total"><span>Total transfer</span><span>± ${rp(base + 100)} – ${rp(base + 999)}</span></div>`;
+}
+
+/* ---------------- Tahap 3: buat tagihan ---------------- */
+async function submitInvoice() {
+  const box = $('err-pick');
+  box.classList.remove('show');
+  if (!state.plan) { box.textContent = '• Pilih paket terlebih dahulu.'; box.classList.add('show'); return; }
+  const btn = $('create-btn');
+  busy(btn, true, 'Membuat tagihan…');
+  try {
+    const r = await api('createInvoice', { tenant: state.slug, plan: state.plan, cycles: state.cycles, method: state.method });
+    if (!r.success) {
+      box.textContent = '• ' + (r.message || 'Gagal membuat tagihan.');
+      box.classList.add('show');
+      return;
+    }
+    state.invoice = r.data;
+    renderInvoice(r.data);
+    $('stage-pick').hidden = true;
+    $('stage-invoice').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(r.message, 'ok');
+  } catch (e) {
+    box.textContent = '• Gagal menghubungi server: ' + e.message;
+    box.classList.add('show');
+  }
+  busy(btn, false);
+}
+
+function renderInvoice(d) {
+  const inv = d.invoice;
+  const plan = plans().filter(x => x.id === inv.plan)[0] || { name: inv.plan };
+  $('inv-id').textContent = inv.invoice_id;
+  $('inv-sub').innerHTML = 'Paket <b>' + esc(plan.name) + '</b> • ' + inv.cycles + ' bulan • ' + esc(inv.school_name || state.slug) + ' (' + esc(state.slug) + ')';
+  $('inv-amount').textContent = rp(inv.amount) + '  (kode unik: ' + inv.unique_code + ')';
+
+  const banks = (d.payment_info && d.payment_info.bank_accounts) || [];
+  $('bank-list').innerHTML = banks.map(b => `
+    <div class="bank-row">
+      <span class="bank">${esc(b.bank)}</span>
+      <span class="no">${esc(b.number)}</span>
+      <span class="nm">a.n. ${esc(b.name)}</span>
+      <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="copyText('${esc(b.number)}', 'Nomor rekening ${esc(b.bank)} disalin.')">📋</button>
+    </div>`).join('') || '<div class="hint">Rekening belum diatur penyedia — hubungi via WhatsApp.</div>';
+
+  const wa = d.confirm_wa_url || '#';
+  $('wa-btn').href = wa;
+  if (wa === '#') $('wa-btn').style.display = 'none';
+
+  const tg = $('tagihan-btn');
+  tg.href = 'tagihan.html?t=' + encodeURIComponent(state.slug);
+}
+
+/* ---------------- Init ---------------- */
+(function init() {
+  $('year').textContent = new Date().getFullYear();
+  const q = new URLSearchParams(location.search);
+  const preSlug = (q.get('t') || localStorage.getItem('pp_tenant') || '').trim().toLowerCase();
+  if (preSlug) $('f-slug').value = preSlug;
+  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') loadBilling(); });
+  if (preSlug) loadBilling();
+})();
+</script>
+</body>
+</html>
