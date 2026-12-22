@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tagihan &amp; Langganan — PresensiPintar Cloud</title>
+<meta name="description" content="Cek status langganan dan riwayat tagihan portal sekolah Anda: paket aktif, masa berlaku, serta status pembayaran." />
+<style>
+  :root {
+    --brand: #0f766e; --brand-dark: #115e59; --brand-light: #14b8a6;
+    --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+    --text: #0f172a; --muted: #64748b;
+    --ok: #059669; --err: #dc2626; --warn: #d97706;
+    --radius: 16px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.08);
+    --shadow-md: 0 8px 24px rgba(15,23,42,.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  .topnav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topnav .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-light)); color: #fff; display: grid; place-items: center; font-size: 17px; }
+  .brand small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .4px; }
+  .navlinks { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+  .navlinks a { color: var(--muted); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .navlinks a:hover { color: var(--brand); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 12px; padding: 12px 20px; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; transition: .15s; font-family: inherit; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-ghost { background: transparent; color: var(--brand); border-color: transparent; }
+  .btn-ghost:hover { background: #ecfdf5; }
+  .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .block { padding: 36px 0; }
+  .sec-head { text-align: center; margin-bottom: 24px; }
+  .sec-head h1 { font-size: 26px; margin-bottom: 6px; }
+  .sec-head p { color: var(--muted); font-size: 15px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 26px; }
+
+  label { display: block; font-weight: 700; font-size: 13px; margin: 14px 0 6px; }
+  .input { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: #fff; color: var(--text); }
+  .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .err-box { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
+  .err-box.show { display: block; }
+
+  /* kartu status langganan */
+  .sub-card { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .sub-icon { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: #f0fdfa; border: 1px solid #99f6e4; flex-shrink: 0; }
+  .sub-main { flex: 1; min-width: 240px; }
+  .sub-main h2 { font-size: 20px; }
+  .sub-main .slugline { color: var(--muted); font-size: 13.5px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .4px; padding: 4px 12px; border-radius: 999px; margin: 6px 0; }
+  .badge.trial { background: #fef3c7; color: #92400e; }
+  .badge.active { background: #d1fae5; color: #065f46; }
+  .badge.expired { background: #fee2e2; color: #991b1b; }
+  .badge.unknown { background: #e2e8f0; color: #334155; }
+
+  .fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 14px; }
+  .fact { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .fact .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .fact .v { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .fact .v small { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  .sub-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* tabel tagihan */
+  .inv-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
+  table.inv { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+  .inv th, .inv td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  .inv th { background: #f8fafc; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; }
+  .inv tr:last-child td { border-bottom: 0; }
+  .inv td.id { font-family: Consolas, monospace; font-size: 13px; }
+  .st { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+  .st.PENDING { background: #fef3c7; color: #92400e; }
+  .st.PAID { background: #d1fae5; color: #065f46; }
+  .st.CANCELLED { background: #e2e8f0; color: #475569; }
+  .st.DEFAULT { background: #f1f5f9; color: #475569; }
+
+  .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); }
+  .empty-state .big { font-size: 40px; margin-bottom: 6px; }
+
+  .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
+  .toast { background: #0f172a; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow-md); }
+  .toast.ok { background: #065f46; }
+  .toast.err { background: #991b1b; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 640px) {
+    .navlinks a.hide-mobile { display: none; }
+    .sub-icon { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap">
+    <a class="brand" href="./"><span class="brand-badge">P</span><span>PresensiPintar<small>Cloud • Tagihan</small></span></a>
+    <div class="navlinks">
+      <a href="pembayaran.html" class="hide-mobile">Pembayaran</a>
+      <a href="aktivasi.html" class="hide-mobile">Aktivasi</a>
+      <a class="btn btn-outline btn-sm" href="app.html">Masuk Aplikasi</a>
+    </div>
+  </div>
+</nav>
+
+<div class="block">
+  <div class="wrap">
+
+    <!-- ======== TAHAP 1: identitas sekolah ======== -->
+    <div id="stage-slug" class="card">
+      <div class="sec-head" style="margin-bottom:8px;">
+        <h1>Tagihan &amp; Status Langganan</h1>
+        <p>Masukkan alamat portal sekolah Anda untuk melihat paket, masa aktif, dan riwayat tagihan.</p>
+      </div>
+      <label for="f-slug">Alamat Portal (slug) Sekolah</label>
+      <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" />
+      <div class="hint">Slug adalah nama alamat portal Anda, contoh: <b>vacant.web.id/app.html?t=sma5bdg</b> → slug-nya <b>sma5bdg</b>.</div>
+      <div class="err-box" id="err-slug"></div>
+      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="load-btn" onclick="loadBilling()">Lihat Tagihan →</button>
+        <a class="btn btn-outline" href="pembayaran.html">Buat / Bayar Tagihan</a>
+      </div>
+    </div>
+
+    <!-- ======== TAHAP 2: status + daftar tagihan ======== -->
+    <div id="stage-info" hidden>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="sub-card">
+          <div class="sub-icon">🏫</div>
+          <div class="sub-main">
+            <h2 id="sub-school">—</h2>
+            <div class="slugline">Portal: <b id="sub-slug">—</b></div>
+            <span class="badge unknown" id="sub-badge">…</span>
+            <div class="fact-grid" id="sub-facts"></div>
+            <div class="sub-cta">
+              <a class="btn btn-primary btn-sm" id="cta-pay" href="#">💳 Berlangganan / Perpanjang</a>
+              <a class="btn btn-outline btn-sm" id="cta-act" href="#">🔑 Aktivasi Kode</a>
+              <a class="btn btn-ghost btn-sm" id="cta-app" href="#" target="_blank" rel="noopener">Buka Aplikasi →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h3 style="margin:0;">Riwayat Tagihan</h3>
+          <span class="hint" style="margin:0;" id="inv-count"></span>
+          <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="btn btn-primary btn-sm" id="cta-new-inv" href="#">+ Tagihan Baru</a>
+          </div>
+        </div>
+
+        <div id="inv-list">
+          <div class="inv-table-wrap">
+            <table class="inv">
+              <thead><tr><th>No. Tagihan</th><th>Tanggal</th><th>Paket</th><th>Durasi</th><th>Nominal</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="inv-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="inv-empty" class="empty-state" hidden>
+          <div class="big">🧾</div>
+          <p><b>Belum ada tagihan.</b></p>
+          <p style="font-size:14px;">Anda sedang menggunakan paket uji coba gratis. Buat tagihan pertama untuk berlangganan PRO / Yayasan.</p>
+          <div style="margin-top:12px;"><a class="btn btn-primary" id="cta-new-inv-2" href="#">Buat Tagihan Pertama</a></div>
+        </div>
+      </div>
+
+      <p class="hint" style="margin-top:14px;">
+        Tagihan dengan status <b>Menunggu Verifikasi</b> aktif setelah transfer Anda diverifikasi penyedia (maks. 1×24 jam),
+        atau seketika dengan <a href="aktivasi.html" style="color:var(--brand);font-weight:700;">kode aktivasi</a>.
+      </p>
+
+    </div>
+
+  </div>
+</div>
+
+<footer class="block" style="padding-bottom:26px;">
+  <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+    <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ============================================================
+ * KONFIGURASI — samakan dengan backend (APP_CONFIG.SAAS.PLANS).
+ * API_URL kosong = mode demo (mock browser).
+ * ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbwhE05skEF6L9VW_gcMBFGQGRXnu60hAhQDS0C2swAtmLZjGfETE4ISfGu63PYmDEZCQg/exec',
+  APP_BASE_URL: 'https://vacant.web.id'
+};
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,29}$/;
+
+const state = { slug: '', billing: null };
+
+/* ---------------- Mock (mode demo) — satu store dengan pembayaran.html & aktivasi.html ---------------- */
+const MOCK_DB_KEY = 'pp_portal_mock_db';
+function mockTenants() { try { return JSON.parse(localStorage.getItem(MOCK_DB_KEY) || '{}'); } catch (_) { return {}; } }
+function demoInvoices() { try { return JSON.parse(localStorage.getItem('pp_demo_invoices') || '[]'); } catch (_) { return []; } }
+function demoSub(slug) { try { return JSON.parse(localStorage.getItem('pp_demo_sub_' + slug) || 'null'); } catch (_) { return null; } }
+
+const MOCK_API = {
+  getBillingInfo(p) {
+    const slug = String(p.tenant || '').toLowerCase();
+    const t = mockTenants()[slug];
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan di sesi demo — daftar dulu lewat portal.', code: 'TENANT_NOT_FOUND' };
+    const act = demoSub(slug);
+    let sub;
+    if (act) {
+      const days = Math.ceil((new Date(act.ends_at) - new Date()) / 86400000);
+      sub = { slug: slug, school_name: t.school_name, plan: act.plan, status: 'ACTIVE', state: 'ACTIVE', days_left: days, ends_at: act.ends_at, plan_ends_at: act.ends_at, trial_ends_at: t.trial_ends_at || '' };
+    } else {
+      const trialEnd = t.trial_ends_at || new Date(Date.now() + 29 * 86400000).toISOString().slice(0, 10);
+      const days = Math.ceil((new Date(trialEnd) - new Date()) / 86400000);
+      sub = { slug: slug, school_name: t.school_name, plan: 'TRIAL', status: 'TRIAL', state: days >= 0 ? 'TRIAL' : 'EXPIRED', days_left: days, ends_at: trialEnd, plan_ends_at: '', trial_ends_at: trialEnd };
+    }
+    return {
+      success: true, message: 'demo', data: {
+        subscription: sub,
+        invoices: demoInvoices().filter(i => String(i.tenant_slug || '').toLowerCase() === slug),
+        plans: [],
+        payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {} }
+      }
+    };
+  }
+};
+
+/* ---------------- API ---------------- */
+async function api(action, payload) {
+  if (!CONFIG.API_URL) return MOCK_API[action](payload || {});
+  const res = await fetch(CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload: payload || {} })
+  });
+  return res.json();
+}
+
+/* ---------------- Util ---------------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function rp(n) { return 'Rp ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fmtDate(iso) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3) return iso || '-';
+  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return parseInt(p[2], 10) + ' ' + (bulan[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+}
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  $('toast-wrap').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+function busy(btn, on, labelBusy) {
+  if (!btn) return;
+  if (on) { btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>' + (labelBusy || 'Memproses…'); }
+  else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+}
+
+/* ---------------- Tahap 1: identitas sekolah ---------------- */
+async function loadBilling() {
+  const box = $('err-slug');
+  box.classList.remove('show');
+  const slug = $('f-slug').value.trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) {
+    box.textContent = '• Format slug belum valid (huruf kecil/angka/tanda hubung, 3–30 karakter).';
+    box.classList.add('show');
+    return;
+  }
+  const btn = $('load-btn');
+  busy(btn, true, 'Memuat…');
+  try {
+    const r = await api('getBillingInfo', { tenant: slug });
+    if (!r.success) {
+      box.textContent = '• ' + (r.message || 'Sekolah tidak ditemukan.');
+      box.classList.add('show');
+      return;
+    }
+    state.slug = slug;
+    localStorage.setItem('pp_tenant', slug);
+    state.billing = r.data;
+    renderInfo();
+    $('stage-slug').hidden = true;
+    $('stage-info').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    box.textContent = '• Gagal menghubungi server: ' + e.message;
+    box.classList.add('show');
+  }
+  busy(btn, false);
+}
+
+/* ---------------- Tahap 2: render status & tabel ---------------- */
+function renderInfo() {
+  const sub = state.billing.subscription || {};
+  const slugQ = encodeURIComponent(state.slug);
+
+  $('sub-school').textContent = sub.school_name || state.slug;
+  $('sub-slug').textContent = 'vacant.web.id/app.html?t=' + state.slug;
+
+  const badge = $('sub-badge');
+  if (sub.state === 'ACTIVE') {
+    badge.className = 'badge active';
+    badge.textContent = '✓ AKTIF — PAKET ' + (sub.plan || '-');
+  } else if (sub.state === 'TRIAL') {
+    badge.className = 'badge trial';
+    badge.textContent = 'UJI COBA GRATIS';
+  } else if (sub.state === 'EXPIRED') {
+    badge.className = 'badge expired';
+    badge.textContent = 'KEDALUWARSA';
+  } else {
+    badge.className = 'badge unknown';
+    badge.textContent = String(sub.state || '-').toUpperCase();
+  }
+
+  const days = (typeof sub.days_left === 'number') ? sub.days_left : null;
+  const facts = [
+    ['Paket', sub.plan || '-'],
+    ['Masa Berlaku', fmtDate(sub.plan_ends_at || sub.ends_at)],
+    ['Sisa Hari', days === null ? '—' : (days >= 0 ? days + ' hari' : 'habis')]
+  ];
+  if (sub.trial_ends_at) facts.push(['Uji Coba s.d.', fmtDate(sub.trial_ends_at)]);
+  $('sub-facts').innerHTML = facts.map(f => `<div class="fact"><div class="k">${f[0]}</div><div class="v">${esc(f[1])}</div></div>`).join('');
+
+  $('cta-pay').href = 'pembayaran.html?t=' + slugQ;
+  $('cta-act').href = 'aktivasi.html?t=' + slugQ;
+  $('cta-app').href = 'app.html?t=' + slugQ;
+  $('cta-new-inv').href = 'pembayaran.html?t=' + slugQ;
+  $('cta-new-inv-2').href = 'pembayaran.html?t=' + slugQ;
+
+  renderInvoices();
+}
+
+function renderInvoices() {
+  const list = state.billing.invoices || [];
+  $('inv-count').textContent = list.length ? list.length + ' tagihan' : '';
+  if (!list.length) {
+    $('inv-list').hidden = true;
+    $('inv-empty').hidden = false;
+    return;
+  }
+  $('inv-list').hidden = false;
+  $('inv-empty').hidden = true;
+
+  const ownerWa = (state.billing.payment_info && state.billing.payment_info.owner_wa) || '';
+  $('inv-tbody').innerHTML = list.map(inv => {
+    const st = inv.status || 'DEFAULT';
+    const stLabel = st === 'PENDING' ? 'Menunggu Verifikasi' : st === 'PAID' ? 'Lunas' : st === 'CANCELLED' ? 'Dibatalkan' : esc(st);
+    let action = '—';
+    if (st === 'PENDING' && ownerWa) {
+      const txt = 'Konfirmasi pembayaran tagihan ' + inv.invoice_id + ' (' + (inv.school_name || state.slug) + ', slug: ' + state.slug + ') — nominal ' + rp(inv.amount) + ' (kode unik ' + inv.unique_code + '). Mohon diverifikasi, terima kasih.';
+      action = '<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(ownerWa) + '?text=' + encodeURIComponent(txt) + '">💬 Konfirmasi</a>';
+    } else if (st === 'PENDING') {
+      action = '<a class="btn btn-ghost btn-sm" href="pembayaran.html?t=' + encodeURIComponent(state.slug) + '">Cara Bayar</a>';
+    }
+    return '<tr>' +
+      '<td class="id">' + esc(inv.invoice_id || '-') + '</td>' +
+      '<td>' + fmtDate(inv.created_at) + '</td>' +
+      '<td>' + esc(inv.plan || '-') + '</td>' +
+      '<td>' + esc(inv.cycles || 1) + ' bulan</td>' +
+      '<td><b>' + rp(inv.amount) + '</b>' + (inv.unique_code ? ' <small style="color:var(--muted);">(kode ' + esc(inv.unique_code) + ')</small>' : '') + '</td>' +
+      '<td>' + (inv.method === 'GATEWAY' ? 'Link Pembayaran' : inv.method === 'TRANSFER' ? 'Transfer Manual' : esc(inv.method || '-')) + '</td>' +
+      '<td><span class="st ' + esc(st) + '">' + stLabel + '</span></td>' +
+      '<td>' + action + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+/* ---------------- Init ---------------- */
+(function init() {
+  $('year').textContent = new Date().getFullYear();
+  const q = new URLSearchParams(location.search);
+  const preSlug = (q.get('t') || localStorage.getItem('pp_tenant') || '').trim().toLowerCase();
+  if (preSlug) $('f-slug').value = preSlug;
+  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') loadBilling(); });
+  if (preSlug) loadBilling();
+})();
+</script>
+</body>
+</html>
