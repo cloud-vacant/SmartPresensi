@@ -108,7 +108,7 @@ function gwSha512Hex_(s) {
  * Buat transaksi Snap untuk satu tagihan.
  * @param {Object} inv { invoice_id, amount, plan, cycles, school_name, contact_wa }
  * @returns {{ token: string, redirect_url: string }}
- * @throws {Error} bila gagal (pesan berisi HTTP code + error Midtrans)
+ * @throws {Error} bila gagal (pesan berisi HTTP code + error Midtrans + diagnosis)
  */
 function gwCreateSnapTransaction_(inv) {
   const cfg = gwConfig_();
@@ -144,18 +144,40 @@ function gwCreateSnapTransaction_(inv) {
     muteHttpExceptions: true
   });
   const code = res.getResponseCode();
+  const rawText = String(res.getContentText() || '');
   let body = null;
-  try { body = JSON.parse(res.getContentText()); } catch (err) { body = null; }
+  try { body = JSON.parse(rawText); } catch (err) { body = null; }
 
   if ((code === 200 || code === 201) && body && body.redirect_url) {
     return { token: String(body.token || ''), redirect_url: String(body.redirect_url) };
   }
-  let msg = 'HTTP ' + code;
+  throw new Error(gwHttpErrorMessage_(code, body, rawText));
+}
+
+/**
+ * Susun pesan error informatif dari respons HTTP Midtrans.
+ * Midtrans kini juga memakai format {"error":"Unauthorized"} (field `error`)
+ * selain format lama error_messages[] / status_message — semuanya dibaca,
+ * plus potongan body mentah bila formatnya tidak dikenal (mis. HTML WAF).
+ * Ditambah diagnosis spesifik untuk 401 (kunci salah) & 403 (tanpa izin).
+ */
+function gwHttpErrorMessage_(code, body, rawText) {
+  let detail = '';
   if (body) {
-    if (body.error_messages && body.error_messages.length) msg += ': ' + body.error_messages.join('; ');
-    else if (body.status_message) msg += ': ' + body.status_message;
+    if (body.error_messages && body.error_messages.length) detail = body.error_messages.join('; ');
+    else if (body.status_message) detail = String(body.status_message);
+    else if (body.error) detail = String(body.error);
   }
-  throw new Error(msg);
+  if (!detail) {
+    detail = rawText ? rawText.replace(/\s+/g, ' ').substring(0, 180) : 'tanpa isi respons';
+  }
+  let hint = '';
+  if (code === 401) {
+    hint = ' — Server Key ditolak: pastikan memakai SERVER KEY (bukan Client Key) dan awalan sesuai endpoint (SB-Mid-server-… = sandbox, Mid-server-… = produksi; jangan tertukar).';
+  } else if (code === 403) {
+    hint = ' — Kunci/akun Midtrans tidak punya izin untuk API ini. Buka dashboard Midtrans → Settings → Access Keys: beri kunci izin penuh (Snap/Core API = Write) atau pakai Server Key utama bawaan. Untuk akun produksi baru: selesaikan aktivasi (Go Live) dulu — akun yang belum aktif/ditangguhkan ditolak dengan 403.';
+  }
+  return 'HTTP ' + code + ' (' + detail + ')' + hint;
 }
 
 /** Ambil status transaksi dari Midtrans (GET /v2/{order_id}/status). */
@@ -171,9 +193,10 @@ function gwFetchStatus_(orderId) {
     muteHttpExceptions: true
   });
   const code = res.getResponseCode();
+  const rawText = String(res.getContentText() || '');
   let body = null;
-  try { body = JSON.parse(res.getContentText()); } catch (err) { body = null; }
-  return { httpCode: code, body: body };
+  try { body = JSON.parse(rawText); } catch (err) { body = null; }
+  return { httpCode: code, body: body, rawText: rawText };
 }
 
 /* ==================== MUTASI TAGIHAN (baris spesifik) ==================== */
@@ -459,7 +482,10 @@ function setupGateway(serverKey) {
   return 'MIDTRANS';
 }
 
-/** Cek cepat kesiapan gateway dari editor (baca Execution log). */
+/** Cek cepat kesiapan gateway dari editor (baca Execution log).
+ *  Menguji: (1) GET status — validitas kunci; (2) POST Snap create — IZIN
+ *  transaksi (di sinilah 403 "kunci tanpa izin / akun belum aktivasi"
+ *  ketemu SEBELUM sekolah mencoba membayar). */
 function testGatewaySetup() {
   const cfg = gwConfig_();
   const lines = [];
@@ -472,12 +498,33 @@ function testGatewaySetup() {
       if (st.httpCode === 404) {
         lines.push('[OK]  Koneksi & autentikasi ke Midtrans BERHASIL (order uji → 404 = normal).');
       } else if (st.httpCode === 401) {
-        lines.push('[GAGAL] Server Key ditolak (HTTP 401) — salin ulang dari Midtrans → Settings → Access Keys.');
+        lines.push('[GAGAL] Server Key ditolak (HTTP 401) — salin ulang SERVER KEY dari Midtrans → Settings → Access Keys; awalan SB-Mid-server- = sandbox, Mid-server- = produksi.');
+      } else if (st.httpCode === 403) {
+        lines.push('[GAGAL] HTTP 403 — kunci/akun Midtrans tidak punya izin memanggil API: ' + (st.rawText || '').replace(/\s+/g, ' ').substring(0, 160));
+        lines.push('       Perbaiki: dashboard Midtrans → Settings → Access Keys → beri kunci server izin penuh (Write) atau pakai Server Key utama bawaan; akun produksi baru harus menyelesaikan aktivasi (Go Live) dulu.');
       } else {
-        lines.push('[CEK] Endpoint status menjawab HTTP ' + st.httpCode + ' — periksa kembali.');
+        lines.push('[CEK] Endpoint status menjawab HTTP ' + st.httpCode + ' (' + String(st.rawText || '').replace(/\s+/g, ' ').substring(0, 160) + ') — periksa kembali.');
       }
     } catch (err) {
       lines.push('[CEK] Gagal menghubungi Midtrans: ' + (err && err.message ? err.message : String(err)));
+    }
+    // Uji nyata pembuatan transaksi Snap (order uji unik, tidak dibayar → hangus sendiri)
+    try {
+      const testOrderId = 'GWTEST-' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmmss');
+      const snap = gwCreateSnapTransaction_({
+        invoice_id: testOrderId,
+        amount: 1000,
+        plan: 'TEST',
+        cycles: 1,
+        school_name: 'Uji Koneksi Gateway',
+        contact_wa: ''
+      });
+      lines.push(snap.redirect_url
+        ? '[OK]  Pembuatan transaksi Snap BERHASIL — kunci berizin penuh. (Order uji ' + testOrderId + ' tidak dibayar & hangus otomatis.)'
+        : '[CEK] Snap menjawab tanpa redirect_url.');
+    } catch (err) {
+      lines.push('[GAGAL] Pembuatan transaksi Snap GAGAL: ' + (err && err.message ? err.message : String(err)));
+      lines.push('       → Inilah penyebab error "Gagal membuat tautan pembayaran online" di pembayaran.html. Perbaiki izin kunci / aktivasi akun Midtrans, lalu jalankan testGatewaySetup() lagi.');
     }
     try {
       lines.push('[INFO] URL notifikasi (tempel di Midtrans → Settings → Configuration → Payment Notification URL): ' + (ScriptApp.getService().getUrl() || 'tidak terbaca'));
