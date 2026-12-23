@@ -32,6 +32,7 @@
  *   saDirectActivate(p={slug,plan,months})           → data.subscription
  *   saListActivationCodes(p)                         → data.codes
  *   saGetHealth(p)                                  → data.checks / data.counts / data.version
+ *   saSyncGatewayInvoices(p)                        → data.checked / updated / activated (Fase 6 — Gateway.js)
  *
  * LANGKAH PASANG:
  *   1. Buat file baru di project Apps Script (mis. bernama "SuperAdmin"),
@@ -40,7 +41,13 @@
  *      (ACTION_PERMISSIONS + roleLabel_) dengan versi terbaru dari repo.
  *   3. Jalankan SEKALI dari editor: setupSuperAdmin('usernameAnda', 'passwordKuat8+')
  *      — menulis Script Properties, LANGSUNG AKTIF tanpa deploy ulang.
- *   4. Deploy ulang: Deploy → Manage deployments → Edit → New version.
+ *   4. Deploy ulang: Deploy → Manage deployments → ikon pensil →
+ *        Version        : New version
+ *        Execute as     : Me (akun Anda)
+ *        Who has access : ANYONE
+ *      WAJIB "Anyone": bila bukan, request panel dihentikan Google di
+ *      halaman login (fetch dibalas HTML/redirect, bukan JSON) → login
+ *      panel MACET selalu di halaman login. URL /exec tidak berubah.
  *   5. Buka https://<PAGES_URL>/superadmin.html → login.
  */
 
@@ -279,7 +286,8 @@ function saInvoiceFromRow_(r, map) {
     method: String(g('method') || 'TRANSFER'),
     status: String(g('status') || 'PENDING'),
     created_at: billingSafeDate_(g('created_at')),
-    paid_at: billingSafeDate_(g('paid_at'))
+    paid_at: billingSafeDate_(g('paid_at')),
+    notes: String(g('notes') || '').trim()
   };
 }
 
@@ -523,6 +531,15 @@ function saGetHealth_(payload) {
     'MASTER_API_KEY: ' + (masterKey
       ? 'terisi (aksi portal lama aktif)'
       : 'kosong — aksi portal lama terkunci (panel ini TIDAK terpengaruh, memakai login sesi)'));
+
+  // Fase 6: payment gateway Midtrans (status kunci + URL notifikasi)
+  try {
+    gwHealthLines_().forEach(function (h) {
+      push(h.ok, h.label);
+    });
+  } catch (err) {
+    push(false, 'Payment gateway: Gateway.js belum terpasang di project Apps Script — salin dari repo (gas/Gateway.js) untuk mengaktifkan pembayaran online.');
+  }
 
   const counts = {
     tenants: 0, active: 0, trial: 0, expired: 0, suspended: 0,
