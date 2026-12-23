@@ -12,6 +12,9 @@
  *       - aksi bersesi                        → tenant diambil dari SESI (otoritatif)
  *       - aksi portal SaaS                    → dilindungi MASTER_API_KEY
  *       - aksi panel superadmin (Fase 5)      → sesi peran SUPERADMIN
+ *       - notifikasi Midtrans (Fase 6)        → webhook gateway (Gateway.js),
+ *         body JSON mentah tanpa {action,payload} — signature diverifikasi di
+ *         dalam gatewayNotification_()
  */
 
 const APP_CONFIG = {
@@ -160,9 +163,16 @@ const PUBLIC_TENANT_ACTIONS_ = { getBootstrapData: true, loginWithPin: true };
 
 function doPost(e) {
   try {
-    const body = JSON.parse(e.postData.contents || '{}');
+    const body = JSON.parse(((e && e.postData && e.postData.contents) || '{}'));
     const action = String(body.action || '');
     const payload = body.payload || {};
+
+    // 0. Fase 6: notifikasi payment gateway Midtrans — dikirim server Midtrans
+    //    (JSON mentah TANPA kontrak {action,payload}). Verifikasi signature
+    //    SHA-512 + tagihan lunas + aktivasi otomatis ditangani Gateway.js.
+    if (!action && body.order_id && body.transaction_status && (body.signature_key || body.status_code)) {
+      return jsonOutput_(gatewayNotification_(body));
+    }
 
     // 1. Cek apakah aksi dikenal & tentukan izin perannya
     const perm = ACTION_PERMISSIONS[action];
@@ -396,6 +406,11 @@ function doPost(e) {
         break;
       case 'saGetHealth':
         result = saGetHealth_(payload);
+        break;
+
+      // --- Fase 6: Payment Gateway (lihat Gateway.js) ---
+      case 'saSyncGatewayInvoices':
+        result = saSyncGatewayInvoices_(payload);
         break;
 
       default:
