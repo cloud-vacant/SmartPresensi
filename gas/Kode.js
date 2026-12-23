@@ -1,16 +1,17 @@
 /**
  * Kode.js — Konfigurasi Global, Skema Database & Entry Point Web App
- * Sistem: PresensiPintar-GAS (Fase 3 — SaaS Multi-Tenant)
+ * Sistem: PresensiPintar-GAS (Fase 3 — SaaS Multi-Tenante)
  *
  * Berisi:
  *  1. APP_CONFIG (termasuk blok SAAS), SHEET_SCHEMAS (termasuk TENANTS), DEFAULT_SETTINGS
  *  2. Helper umum (apiResponse, hashPin, generateId, normalisasi tanggal/jam)
- *  3. doGet  → redirect ke frontend utama (GitHub Pages)
+ *  3. doGet → redirect ke frontend utama (GitHub Pages)
  *  4. doPost → router API tenant-aware:
  *       - aksi publik dengan payload.tenant  → konteks = spreadsheet sekolah tsb
  *       - aksi login                          → tenant diverifikasi & status dicek
  *       - aksi bersesi                        → tenant diambil dari SESI (otoritatif)
  *       - aksi portal SaaS                    → dilindungi MASTER_API_KEY
+ *       - aksi panel superadmin (Fase 5)      → sesi peran SUPERADMIN
  */
 
 const APP_CONFIG = {
@@ -358,6 +359,43 @@ function doPost(e) {
         break;
       case 'activateWithCode':
         result = activateWithCode_(payload);
+        break;
+
+      // --- Fase 5: Panel SuperAdmin (lihat SuperAdmin.js) ---
+      // Login publik → sesi SUPERADMIN; aksi sa* sudah dijaga router
+      // lewat ACTION_PERMISSIONS roles ['SUPERADMIN'].
+      case 'superAdminLogin':
+        result = superAdminLogin_(payload);
+        break;
+      case 'saGetDashboard':
+        result = saGetDashboard_(payload);
+        break;
+      case 'saListTenants':
+        result = saListTenants_(payload);
+        break;
+      case 'saSaveTenantStatus':
+        result = saSaveTenantStatus_(payload);
+        break;
+      case 'saExtendTrial':
+        result = saExtendTrial_(payload);
+        break;
+      case 'saListInvoices':
+        result = saListInvoices_(payload);
+        break;
+      case 'saSetInvoiceStatus':
+        result = saSetInvoiceStatus_(payload);
+        break;
+      case 'saGenerateActivationCode':
+        result = saGenerateActivationCode_(payload);
+        break;
+      case 'saDirectActivate':
+        result = saDirectActivate_(payload);
+        break;
+      case 'saListActivationCodes':
+        result = saListActivationCodes_(payload);
+        break;
+      case 'saGetHealth':
+        result = saGetHealth_(payload);
         break;
 
       default:
