@@ -32,6 +32,10 @@
     --shadow-md: 0 8px 24px rgba(15,23,42,.10);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* PENTING: atribut hidden harus selalu menang atas display CSS apa pun
+     (mis. .login-wrap { display:grid }) — tanpa ini form login tetap tampil
+     setelah login sukses dan panel muncul DI BAWAHnya. */
+  [hidden] { display: none !important; }
   body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
   .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
@@ -535,8 +539,11 @@ async function doLogin() {
   } catch (e) {
     box.textContent = '• Gagal menghubungi server: ' + e.message;
     box.classList.add('show');
+  } finally {
+    // finally: tombol SELALU kembali aktif (login gagal sekalipun) —
+    // dulu `return` di atas melewati reset busy sehingga tombol macet.
+    busy(btn, false);
   }
-  busy(btn, false);
 }
 
 function enterPanel() {
@@ -838,8 +845,9 @@ async function doGenerateCode() {
     toast('Kode aktivasi berhasil dibuat.', 'ok');
   } catch (e) {
     toast('Gagal menghubungi server: ' + e.message, 'err');
+  } finally {
+    busy(btn, false);
   }
-  busy(btn, false);
 }
 
 function copyCode() {
