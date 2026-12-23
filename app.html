@@ -38,6 +38,8 @@
     .tenant-hint { margin: -14px 0 18px; font-size: 12px; color: var(--muted); }
     .tenant-hint a { color: var(--brand); font-weight: 600; text-decoration: underline; }
     .login-err { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fff1f2; color: #9f1239; font-size: 13px; font-weight: 600; }
+    .field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 2px 0 5px 2px; }
+    .login-help { margin: 14px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
     .input, select.input, textarea.input { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; margin-bottom: 12px; outline: none; background: #fff; color: var(--text); font-family: inherit; }
     textarea.input { min-height: 90px; resize: vertical; }
     .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
@@ -63,6 +65,8 @@
     .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin-bottom: 3px; border-radius: 10px; border: none; background: transparent; color: #cbd5e1; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; font-family: inherit; }
     .nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
     .nav-item.active { background: var(--brand); color: #fff; font-weight: 600; }
+    .nv-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; }
+    .nv-ic svg { width: 17px; height: 17px; }
     .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
     .content { padding: 24px; max-width: 1240px; width: 100%; margin: 0 auto; padding-bottom: 96px; }
@@ -137,6 +141,7 @@
     .bottom-nav button { border: none; background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 6px; cursor: pointer; font-family: inherit; }
     .bottom-nav button.active { color: var(--brand); }
     .bottom-nav button span { font-size: 17px; }
+    .bottom-nav button svg { width: 19px; height: 19px; }
 
     /* ===== Toast ===== */
     .toast-wrap { position: fixed; top: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
@@ -195,14 +200,17 @@
     <div class="login-card">
       <div class="brand-badge">P</div>
       <h1 class="login-title" id="login-school">PresensiPintar</h1>
-      <p class="login-sub" id="login-sub">Sistem Presensi Sekolah • Serverless</p>
+      <p class="login-sub" id="login-sub">Sistem Presensi Sekolah Berbasis QR</p>
       <p class="tenant-hint" id="tenant-hint" hidden></p>
       <div id="login-err" class="login-err hidden"></div>
       <form onsubmit="handleLogin(event)">
-        <input class="input" id="login-u" type="text" placeholder="Username (contoh: admin / guru1)" autocomplete="username" required />
-        <input class="input" id="login-p" type="password" placeholder="PIN akses" inputmode="numeric" autocomplete="current-password" required />
+        <label class="field-label" for="login-u">Username</label>
+        <input class="input" id="login-u" type="text" placeholder="masukkan username" autocomplete="username" required />
+        <label class="field-label" for="login-p">PIN Akses</label>
+        <input class="input" id="login-p" type="password" placeholder="PIN 6 digit" inputmode="numeric" autocomplete="current-password" required />
         <button class="btn btn-primary w-full" id="login-btn" type="submit">Masuk ke Dashboard</button>
       </form>
+      <p class="login-help">Lupa PIN? Hubungi admin sekolah atau penyedia layanan Anda.</p>
       <p style="margin-top:14px;font-size:12.5px;color:var(--muted);">
         <a class="saas-link" data-page="portal" href="./" style="color:var(--brand);font-weight:700;">&#8592; Portal</a> &nbsp;&#8226;&nbsp;
         <a class="saas-link" data-page="pembayaran" href="pembayaran.html" style="color:var(--brand);font-weight:700;">Paket &amp; Pembayaran</a> &nbsp;&#8226;&nbsp;
@@ -222,17 +230,17 @@
         </div>
       </div>
       <nav id="side-nav">
-        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span> Dashboard</button>
-        <button class="nav-item" data-view="scan" onclick="switchView('scan')"><span>📷</span> Scan QR</button>
-        <button class="nav-item" data-view="leave" onclick="switchView('leave')"><span>📝</span> Izin &amp; Sakit</button>
-        <button class="nav-item" data-view="alerts" onclick="switchView('alerts')"><span>⚠️</span> Peringatan Alpa</button>
-        <button class="nav-item" data-view="report" onclick="switchView('report')"><span>📈</span> Laporan</button>
-        <button class="nav-item" data-view="qrcards" data-roles="ADMIN,WALI_KELAS" onclick="switchView('qrcards')"><span>🎫</span> Kartu QR</button>
-        <button class="nav-item" data-view="correction" data-roles="ADMIN,WALI_KELAS" onclick="switchView('correction')"><span>🛠️</span> Koreksi Presensi</button>
-        <button class="nav-item" data-view="admin" data-roles="ADMIN" onclick="switchView('admin')"><span>⚙️</span> Panel Admin</button>
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span> Dashboard</button>
+        <button class="nav-item" data-view="scan" onclick="switchView('scan')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8v8H7z"/></svg></span> Scan QR</button>
+        <button class="nav-item" data-view="leave" onclick="switchView('leave')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span> Izin &amp; Sakit</button>
+        <button class="nav-item" data-view="alerts" onclick="switchView('alerts')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span> Peringatan Alpa</button>
+        <button class="nav-item" data-view="report" onclick="switchView('report')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span> Laporan</button>
+        <button class="nav-item" data-view="qrcards" data-roles="ADMIN,WALI_KELAS" onclick="switchView('qrcards')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span> Kartu QR</button>
+        <button class="nav-item" data-view="correction" data-roles="ADMIN,WALI_KELAS" onclick="switchView('correction')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span> Koreksi Presensi</button>
+        <button class="nav-item" data-view="admin" data-roles="ADMIN" onclick="switchView('admin')"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg></span> Panel Admin</button>
       </nav>
       <div style="margin-top:auto;">
-        <button class="nav-item" onclick="logout()"><span>🚪</span> Keluar</button>
+        <button class="nav-item" onclick="logout()"><span class="nv-ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg></span> Keluar</button>
       </div>
     </aside>
 
@@ -541,11 +549,11 @@
     </div>
 
     <nav class="bottom-nav">
-      <button class="active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span>Dashboard</button>
-      <button data-view="scan" onclick="switchView('scan')"><span>📷</span>Scan</button>
-      <button data-view="leave" onclick="switchView('leave')"><span>📝</span>Izin</button>
-      <button data-view="alerts" onclick="switchView('alerts')"><span>⚠️</span>Alert</button>
-      <button onclick="openDrawer()"><span>☰</span>Menu</button>
+      <button class="active" data-view="dashboard" onclick="switchView('dashboard')"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>Dashboard</button>
+      <button data-view="scan" onclick="switchView('scan')"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8v8H7z"/></svg></span>Scan</button>
+      <button data-view="leave" onclick="switchView('leave')"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span>Izin</button>
+      <button data-view="alerts" onclick="switchView('alerts')"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>Alert</button>
+      <button onclick="openDrawer()"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></span>Menu</button>
     </nav>
   </div>
 
