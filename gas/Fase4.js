@@ -17,8 +17,13 @@
  * Kontrak API (dipanggil router Kode.js, sudah sesuai frontend
  * pembayaran.html / tagihan.html / aktivasi.html):
  *   getBillingInfo(payload={tenant})          → data.subscription/invoices/plans/payment_info
- *   createInvoice(payload={tenant,plan,cycles,method}) → data.invoice/payment_info/gateway_url/confirm_wa_url
+ *   createInvoice(payload={tenant,plan,cycles,method}) → data.invoice/payment_info/gateway_url/gateway_auto/confirm_wa_url
  *   activateWithCode(payload={tenant,code})   → data.subscription
+ *
+ * Fase 6 (Gateway.js): method GATEWAY dengan Midtrans terpasang → transaksi
+ * Snap dibuat otomatis saat tagihan dibuat (pembayaran lunas + aktivasi
+ * otomatis via notifikasi gateway). Tanpa Midtrans → fallback ke
+ * GATEWAY_LINKS statis seperti sebelumnya.
  *
  * LANGKAH PASANG:
  *  1. Ganti isi Fase4 lama di project Apps Script dengan file ini.
@@ -140,6 +145,15 @@ function billingPlanById_(planId) {
 }
 
 function billingPaymentInfo_() {
+  let gwEnabled = false;
+  let gwMode = '';
+  try {
+    const gw = gwConfig_();
+    gwEnabled = !!gw.enabled;
+    gwMode = gw.mode || '';
+  } catch (err) {
+    console.error('billingPaymentInfo_ gateway error:', err);
+  }
   return {
     owner_wa: String(BILLING_CONFIG.OWNER_WA || '').replace(/\D/g, ''),
     owner_name: BILLING_CONFIG.OWNER_NAME,
@@ -148,7 +162,9 @@ function billingPaymentInfo_() {
       number: String(b.number || ''),
       name: b.name || ''
     })),
-    gateway_links: BILLING_CONFIG.GATEWAY_LINKS || {}
+    gateway_links: BILLING_CONFIG.GATEWAY_LINKS || {},
+    gateway_enabled: gwEnabled,
+    gateway_mode: gwMode
   };
 }
 
@@ -382,11 +398,17 @@ function createInvoice_(payload) {
   }
 
   const method = (p.method === 'GATEWAY') ? 'GATEWAY' : 'TRANSFER';
-  let gwUrl = '';
+
+  // Fase 6: GATEWAY → Midtrans live bila terpasang; selain itu fallback ke
+  // link statis GATEWAY_LINKS (mode lama). Bila dua-duanya kosong → tolak.
+  let useLiveGateway = false;
+  let gw = null;
   if (method === 'GATEWAY') {
-    gwUrl = String((BILLING_CONFIG.GATEWAY_LINKS || {})[plan.id] || '').trim();
-    if (!gwUrl) {
-      return apiResponse(false, 'Link pembayaran belum tersedia untuk paket ini — gunakan Transfer Manual.', null, 'GATEWAY_UNAVAILABLE');
+    try { gw = gwConfig_(); } catch (err) { gw = null; }
+    if (gw && gw.enabled) {
+      useLiveGateway = true;
+    } else if (!String((BILLING_CONFIG.GATEWAY_LINKS || {})[plan.id] || '').trim()) {
+      return apiResponse(false, 'Pembayaran online belum tersedia — pilih Transfer Manual, atau hubungi penyedia.', null, 'GATEWAY_UNAVAILABLE');
     }
   }
 
@@ -396,8 +418,34 @@ function createInvoice_(payload) {
     ('0000' + Math.floor(Math.random() * 10000)).slice(-4);
   const today = billingTodayStr_();
 
+  // Fase 6: transaksi Snap dibuat SEBELUM baris tagihan ditulis — bila gagal,
+  // tidak ada baris menggantung (transaksi Midtrans yatim hangus sendiri).
+  let gwUrl = '';
+  let notes = '';
+  if (useLiveGateway) {
+    try {
+      const snap = gwCreateSnapTransaction_({
+        invoice_id: invoiceId,
+        amount: amount,
+        plan: plan.id,
+        cycles: cycles,
+        school_name: sub.school_name,
+        contact_wa: String(reg.contact_wa || '').replace(/\D/g, '')
+      });
+      gwUrl = String(snap.redirect_url || '');
+      if (!gwUrl) throw new Error('gateway tidak mengembalikan redirect_url');
+      notes = 'GATEWAY midtrans mode=' + gw.mode + ' token=' + String(snap.token || '').substring(0, 36);
+    } catch (err) {
+      return apiResponse(false, 'Gagal membuat tautan pembayaran online (' +
+        (err && err.message ? err.message : String(err)) +
+        '). Coba lagi beberapa saat atau gunakan Transfer Manual.', null, 'GATEWAY_ERROR');
+    }
+  } else if (method === 'GATEWAY') {
+    gwUrl = String((BILLING_CONFIG.GATEWAY_LINKS || {})[plan.id] || '').trim();
+  }
+
   billingInvoiceSheet_().appendRow([
-    invoiceId, slug, sub.school_name, plan.id, cycles, amount, uniq, method, 'PENDING', today, '', ''
+    invoiceId, slug, sub.school_name, plan.id, cycles, amount, uniq, method, 'PENDING', today, '', notes
   ]);
 
   const waText = 'Konfirmasi pembayaran tagihan ' + invoiceId + ' (' + sub.school_name + ', slug: ' + slug +
@@ -417,10 +465,14 @@ function createInvoice_(payload) {
     status: 'PENDING',
     created_at: today
   };
-  return apiResponse(true, 'Tagihan ' + invoiceId + ' berhasil dibuat.', {
+  const msg = useLiveGateway
+    ? 'Tagihan ' + invoiceId + ' dibuat — selesaikan pembayaran online; setelah LUNAS paket aktif OTOMATIS.'
+    : 'Tagihan ' + invoiceId + ' berhasil dibuat.';
+  return apiResponse(true, msg, {
     invoice: invoice,
     payment_info: billingPaymentInfo_(),
     gateway_url: gwUrl,
+    gateway_auto: useLiveGateway,
     confirm_wa_url: waUrl
   }, 'INVOICE_CREATED');
 }
