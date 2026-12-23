@@ -55,30 +55,34 @@
   .btn-block { width: 100%; }
   .btn-outline-light { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.4); }
   .btn-outline-light:hover { background: rgba(255,255,255,.22); }
+  .btn-outline { background: #fff; color: var(--brand-dark); border: 2px solid var(--brand-light); }
+  .btn-outline:hover { background: #f0fdfa; border-color: var(--brand); }
 
   /* ---------- Hero ---------- */
   .hero { background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 55%, #0d9488 100%); color: #fff; padding: clamp(48px, 8vw, 96px) 0; }
-  .hero .wrap { display: grid; gap: 32px; grid-template-columns: 1.2fr .8fr; align-items: center; }
+  .hero .wrap { display: grid; gap: clamp(28px, 4vw, 56px); grid-template-columns: 1.2fr .8fr; align-items: center; }
   .hero-eyebrow { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; margin-bottom: 18px; }
-  .hero h1 { font-size: clamp(1.8rem, 4.6vw, 3rem); line-height: 1.15; margin-bottom: 14px; }
+  .hero h1 { font-size: clamp(1.8rem, 4.6vw, 3rem); line-height: 1.15; margin-bottom: 14px; text-wrap: balance; }
   .hero p.lead { font-size: clamp(1rem, 1.8vw, 1.15rem); opacity: .92; max-width: 56ch; margin-bottom: 26px; }
   .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
   .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
-  .stat-box { background: var(--surface); color: var(--text); border-radius: 14px; padding: 16px 14px; text-align: center; box-shadow: var(--shadow-md); }
+  .stat-box { background: var(--surface); color: var(--text); border-radius: 14px; padding: 18px 10px; text-align: center; box-shadow: var(--shadow-md); }
   .stat-box b { display: block; font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--brand); }
-  .stat-box span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .stat-box span { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.35; }
   .hero-note { font-size: 13px; opacity: .85; margin-top: 16px; }
 
   /* ---------- Bagian umum ---------- */
   section.block { padding: clamp(44px, 7vw, 80px) 0; }
   section.block.alt { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .sec-head { text-align: center; max-width: 640px; margin: 0 auto clamp(28px, 5vw, 48px); }
-  .sec-head h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin-bottom: 10px; }
+  .sec-head h2 { font-size: clamp(1.4rem, 3vw, 2rem); margin-bottom: 10px; text-wrap: balance; }
   .sec-head p { color: var(--muted); }
 
   .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
-  .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-sm); }
-  .feature-card .icon { font-size: 26px; margin-bottom: 10px; }
+  .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-sm); transition: transform .18s ease, box-shadow .18s ease; }
+  .feature-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+  .icon-chip { width: 44px; height: 44px; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; color: var(--brand-dark); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .icon-chip svg { width: 22px; height: 22px; }
   .feature-card h3 { font-size: 16px; margin-bottom: 6px; }
   .feature-card p { font-size: 14px; color: var(--muted); }
 
@@ -92,7 +96,7 @@
   .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
   .plan-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 22px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); position: relative; }
   .plan-card.highlight { border: 2px solid var(--brand); box-shadow: var(--shadow-md); }
-  .plan-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 999px; }
+  .plan-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 999px; box-shadow: 0 4px 10px rgba(15, 118, 110, .35); white-space: nowrap; }
   .plan-card h3 { font-size: 18px; margin-bottom: 2px; }
   .plan-price { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; margin: 8px 0 2px; }
   .plan-price small { font-size: 13px; color: var(--muted); font-weight: 600; }
@@ -157,7 +161,8 @@
 
   /* ---------- Sukses ---------- */
   .success-card { text-align: center; }
-  .success-icon { font-size: 52px; margin-bottom: 8px; }
+  .success-icon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #ecfdf5; border: 2px solid #a7f3d0; color: var(--ok); display: flex; align-items: center; justify-content: center; }
+  .success-icon svg { width: 30px; height: 30px; }
   .success-card h3 { font-size: clamp(1.2rem, 3vw, 1.5rem); margin-bottom: 6px; }
   .success-card > p { color: var(--muted); font-size: 14.5px; margin-bottom: 22px; }
   .app-url-box { display: flex; gap: 8px; align-items: stretch; margin: 0 auto 8px; max-width: 460px; }
@@ -175,9 +180,18 @@
   .login-row .input { flex: 1; }
 
   /* ---------- Footer ---------- */
-  footer.site { background: #0f172a; color: #94a3b8; padding: 36px 0; margin-top: 0; }
-  footer.site .wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; font-size: 13px; }
-  footer.site a { color: #5eead4; text-decoration: none; font-weight: 600; }
+  footer.site { background: #0f172a; color: #94a3b8; padding: 48px 0 26px; margin-top: 0; }
+  footer.site .wrap { font-size: 13px; }
+  .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; align-items: start; }
+  .f-col { display: flex; flex-direction: column; gap: 8px; }
+  .f-col h4 { color: #e2e8f0; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+  .f-col a { color: #94a3b8; text-decoration: none; font-weight: 600; padding: 3px 0; }
+  .f-col a:hover { color: #5eead4; }
+  .f-brand .brand { color: #fff; }
+  .f-brand .brand small { color: #94a3b8; }
+  .f-brand p { font-size: 13px; max-width: 36ch; margin-top: 4px; }
+  .f-bottom { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; font-size: 12.5px; border-top: 1px solid rgba(148,163,184,.22); margin-top: 34px; padding-top: 18px; }
+  .f-bottom a { color: #5eead4; }
 
   .demo-banner { background: #fffbeb; border-bottom: 1px solid #fde68a; color: #92400e; font-size: 13px; font-weight: 600; text-align: center; padding: 8px 14px; }
   .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
@@ -189,6 +203,8 @@
   @media (max-width: 860px) {
     .hero .wrap { grid-template-columns: 1fr; }
     .pricing-grid { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .f-brand { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
     .form-grid { grid-template-columns: 1fr; }
@@ -198,12 +214,17 @@
     .wizard-nav .btn { flex: 1; }
     .login-row { flex-direction: column; }
     .app-url-box { flex-direction: column; }
+    .slug-group { flex-direction: column; align-items: stretch; }
+    .slug-group .prefix { border-radius: 10px 10px 0 0; border-right: 1.5px solid var(--border); font-size: 12px; }
+    .slug-group .input { border-radius: 0 0 10px 10px; }
+    .plan-price small { display: block; }
+    .f-bottom { justify-content: center; text-align: center; }
   }
 </style>
 </head>
 <body>
 
-<div class="demo-banner" id="demo-banner" hidden>🧪 Mode Demo — data disimpan sementara di browser ini (backend belum dihubungkan). Alur & validasi sudah lengkap seperti produksi.</div>
+<div class="demo-banner" id="demo-banner" hidden>🧪 Mode Demo — data disimpan sementara di browser ini (backend belum dihubungkan). Alur &amp; validasi sudah lengkap seperti produksi.</div>
 
 <nav class="topnav">
   <div class="wrap">
@@ -215,7 +236,7 @@
       <a href="aktivasi.html" class="hide-mobile">Aktivasi</a>
       <a href="tagihan.html" class="hide-mobile">Tagihan</a>
       <a href="#masuk">Masuk</a>
-      <a class="btn btn-primary btn-sm" href="#daftar">Daftar Gratis</a>
+      <a class="btn btn-primary btn-sm" href="#daftar">Mulai Gratis</a>
     </div>
   </div>
 </nav>
@@ -227,15 +248,15 @@
       <h1>Sistem presensi sekolah Anda sendiri, siap dipakai dalam 5 menit</h1>
       <p class="lead">Daftarkan sekolah, isi kelas &amp; data siswa, lalu bagikan kartu QR. Guru cukup memindai — orang tua bisa diberi notifikasi WhatsApp otomatis.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#daftar">🚀 Buat Portal Sekolah</a>
+        <a class="btn btn-primary" href="#daftar">Mulai Gratis</a>
         <a class="btn btn-outline-light" href="#fitur">Lihat Fitur</a>
       </div>
-      <p class="hero-note">Serverless di Google Sheets • Tidak perlu instal server • Data tiap sekolah terisolasi</p>
+      <p class="hero-note">Tanpa instal server • Data tiap sekolah terisolasi • Berjalan di infrastruktur Google</p>
     </div>
     <div class="hero-stats">
       <div class="stat-box"><b>&lt; 5 mnt</b><span>Onboarding mandiri</span></div>
       <div class="stat-box"><b>∞</b><span>Siswa &amp; guru</span></div>
-      <div class="stat-box"><b>Rp 0</b><span>Biaya server</span></div>
+      <div class="stat-box"><b>Rp 0</b><span>Biaya server &amp; perawatan</span></div>
     </div>
   </div>
 </header>
@@ -247,12 +268,12 @@
       <p>PresensiPintar Cloud menyediakan portal terpisah untuk setiap sekolah — datanya tidak pernah tercampur.</p>
     </div>
     <div class="feature-grid">
-      <div class="feature-card"><div class="icon">📷</div><h3>Scan QR Anti-Curang</h3><p>Absen masuk, verifikasi kelas, dan absen pulang lewat kartu QR unik tiap siswa — terdeteksi bila terlambat.</p></div>
-      <div class="feature-card"><div class="icon">💬</div><h3>Notifikasi WhatsApp</h3><p>Peringatan alpa otomatis terkirim ke orang tua, manual via wa.me atau terintegrasi gateway.</p></div>
-      <div class="feature-card"><div class="icon">📝</div><h3>Izin &amp; Sakit</h3><p>Pengajuan izin dengan tinjauan Wali Kelas, lengkap dengan lampiran bukti.</p></div>
-      <div class="feature-card"><div class="icon">📈</div><h3>Laporan &amp; Tren</h3><p>Dashboard harian, grafik tren kehadiran, rekap bulanan, dan ekspor CSV siap cetak.</p></div>
-      <div class="feature-card"><div class="icon">🛠️</div><h3>Koreksi Presensi</h3><p>Salah scan? Admin dan Wali Kelas dapat mengoreksi jam masuk/pulang dengan jejak editor.</p></div>
-      <div class="feature-card"><div class="icon">🔐</div><h3>Isolasi Data SaaS</h3><p>Setiap sekolah mendapat spreadsheet sendiri. Sesi &amp; izin per peran dijaga di sisi server.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8v8H7z"/></svg></div><h3>Scan QR Anti-Curang</h3><p>Absen masuk, verifikasi kelas, dan absen pulang lewat kartu QR unik tiap siswa — terdeteksi bila terlambat.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg></div><h3>Notifikasi WhatsApp</h3><p>Peringatan alpa otomatis terkirim ke orang tua, manual via wa.me atau terintegrasi gateway.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div><h3>Izin &amp; Sakit</h3><p>Pengajuan izin dengan tinjauan Wali Kelas, lengkap dengan lampiran bukti.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div><h3>Laporan &amp; Tren</h3><p>Dashboard harian, grafik tren kehadiran, rekap bulanan, dan ekspor CSV siap cetak.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></div><h3>Koreksi Presensi</h3><p>Salah scan? Admin dan Wali Kelas dapat mengoreksi jam masuk/pulang dengan jejak editor.</p></div>
+      <div class="feature-card"><div class="icon-chip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Isolasi Data SaaS</h3><p>Setiap sekolah mendapat spreadsheet sendiri. Sesi &amp; izin per peran dijaga di sisi server.</p></div>
     </div>
   </div>
 </section>
@@ -279,15 +300,15 @@
       <p>Coba dulu tanpa kartu kredit. Naik paket kapan saja lewat penyedia layanan.</p>
     </div>
     <div class="pricing-grid" id="pricing-grid"><!-- diisi JS dari PORTAL_CONFIG.PLANS --></div>
-    <p class="pricing-note">Harga contoh — penyedia layanan dapat mengubahnya di konfigurasi portal.</p>
+    <p class="pricing-note">Semua paket diawali uji coba gratis 30 hari. Naik atau turun paket kapan saja.</p>
   </div>
 </section>
 
 <section class="block" id="daftar">
   <div class="wrap">
     <div class="sec-head">
-      <h2>Wizard Onboarding Sekolah</h2>
-      <p>Empat langkah singkat, lalu portal sekolah Anda aktif dengan masa uji coba.</p>
+      <h2>Daftarkan Sekolah Anda</h2>
+      <p>Empat langkah singkat — portal aktif dengan masa uji coba 30 hari.</p>
     </div>
 
     <div class="wizard-card">
@@ -304,7 +325,7 @@
             <div class="hint">Nama ini tampil di aplikasi &amp; laporan presensi.</div>
           </div>
           <div class="field full">
-            <label for="f-slug">Alamat Portal Anda <span class="req">*</span></label>
+            <label for="f-slug">Slug Portal Anda <span class="req">*</span></label>
             <div class="slug-group">
               <span class="prefix" id="slug-prefix">vacant.web.id/app.html?t=</span>
               <input class="input" id="f-slug" type="text" maxlength="30" placeholder="sma5bdg" autocomplete="off" />
@@ -414,19 +435,19 @@
         <div class="wizard-nav">
           <button class="btn btn-ghost" onclick="prevStep(4)">← Kembali</button>
           <div class="spacer"></div>
-          <button class="btn btn-primary" id="submit-btn" onclick="submitWizard()">🚀 Buat Portal Sekolah</button>
+          <button class="btn btn-primary" id="submit-btn" onclick="submitWizard()">Buat Portal Sekolah</button>
         </div>
       </div>
 
       <!-- SUKSES -->
       <div class="step-panel" id="step-5">
         <div class="success-card">
-          <div class="success-icon">🎉</div>
+          <div class="success-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
           <h3 id="success-title">Portal sekolah berhasil dibuat!</h3>
           <p id="success-sub">Masa uji coba aktif. Bagikan tautan berikut ke guru sekolah Anda.</p>
           <div class="app-url-box">
             <div class="url" id="success-url">—</div>
-            <button class="btn btn-ghost btn-sm" onclick="copyAppUrl()" id="copy-btn">📋 Salin</button>
+            <button class="btn btn-ghost btn-sm" onclick="copyAppUrl()" id="copy-btn">Salin Tautan</button>
           </div>
           <div>
             <span class="cred-pill">Username: <b id="success-user">—</b></span>
@@ -440,8 +461,8 @@
           </ol>
           <a class="btn btn-primary" id="open-app-btn" href="#" target="_blank" rel="noopener">Buka Aplikasi Sekolah →</a>
           <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-            <a class="btn btn-ghost btn-sm" id="success-pay-btn" href="pembayaran.html">💳 Berlangganan Paket</a>
-            <a class="btn btn-ghost btn-sm" id="success-bill-btn" href="tagihan.html">📄 Tagihan Saya</a>
+            <a class="btn btn-ghost btn-sm" id="success-pay-btn" href="pembayaran.html">Berlangganan Paket</a>
+            <a class="btn btn-ghost btn-sm" id="success-bill-btn" href="tagihan.html">Tagihan Saya</a>
           </div>
         </div>
       </div>
@@ -455,9 +476,10 @@
       <h3>Sudah punya portal sekolah?</h3>
       <p>Masukkan alamat portal Anda untuk membuka aplikasi.</p>
       <div class="login-row">
-        <input class="input" id="login-slug" type="text" placeholder="slug sekolah — misal: sma5bdg" autocomplete="off" />
+        <input class="input" id="login-slug" type="text" placeholder="misal: sma5bdg" autocomplete="off" />
         <button class="btn btn-primary" id="login-btn" onclick="openExisting()">Buka</button>
       </div>
+      <p class="hint" style="margin-top:8px;font-size:12.5px;">Slug adalah bagian akhir alamat portal sekolah Anda.</p>
       <div class="err-box" id="err-login" style="text-align:left;"></div>
       <p style="margin-top:14px;font-size:13px;">Belum terdaftar? <a href="#daftar" style="color:var(--brand);font-weight:700;">Daftar gratis di sini</a>.</p>
     </div>
@@ -466,9 +488,29 @@
 
 <footer class="site">
   <div class="wrap">
-    <span>© <span id="year"></span> PresensiPintar Cloud — Sistem presensi sekolah serverless.</span>
-    <span><a href="pembayaran.html">Pembayaran</a> &nbsp;•&nbsp; <a href="aktivasi.html">Aktivasi</a> &nbsp;•&nbsp; <a href="tagihan.html">Tagihan</a> &nbsp;•&nbsp; <a href="app.html">Aplikasi</a></span>
-    <span>Dibangun di atas Google Apps Script &amp; GitHub Pages • <a href="https://vacant.web.id">vacant.web.id</a></span>
+    <div class="footer-grid">
+      <div class="f-col f-brand">
+        <a class="brand" href="#"><span class="brand-badge">P</span><span>PresensiPintar<small>Cloud • SaaS Portal</small></span></a>
+        <p>Sistem presensi sekolah berbasis QR — portal terpisah untuk tiap sekolah, tanpa instal server.</p>
+      </div>
+      <div class="f-col">
+        <h4>Produk</h4>
+        <a href="#fitur">Fitur</a>
+        <a href="#harga">Harga</a>
+        <a href="#daftar">Daftar Gratis</a>
+        <a href="app.html">Aplikasi</a>
+      </div>
+      <div class="f-col">
+        <h4>Layanan</h4>
+        <a href="pembayaran.html">Pembayaran</a>
+        <a href="tagihan.html">Tagihan</a>
+        <a href="aktivasi.html">Aktivasi</a>
+      </div>
+    </div>
+    <div class="f-bottom">
+      <span>© <span id="year"></span> PresensiPintar Cloud. Semua hak dilindungi.</span>
+      <span>Berjalan di infrastruktur Google • <a href="https://vacant.web.id" target="_blank" rel="noopener">vacant.web.id</a></span>
+    </div>
   </div>
 </footer>
 
@@ -606,7 +648,7 @@ function renderPlans() {
       <h3>${esc(pl.name)}</h3>
       <div class="plan-price">${esc(pl.price)} <small>${esc(pl.period)}</small></div>
       <ul>${pl.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-      <a class="btn ${pl.highlight ? 'btn-primary' : 'btn-ghost'} btn-block" href="${pl.id === 'TRIAL' ? '#daftar' : 'pembayaran.html?plan=' + pl.id}">${pl.id === 'TRIAL' ? 'Mulai Gratis' : 'Berlangganan'}</a>
+      <a class="btn ${pl.id === 'TRIAL' ? 'btn-primary' : (pl.highlight ? 'btn-outline' : 'btn-ghost')} btn-block" href="${pl.id === 'TRIAL' ? '#daftar' : 'pembayaran.html?plan=' + pl.id}">${pl.id === 'TRIAL' ? 'Mulai Gratis' : 'Berlangganan'}</a>
     </div>`).join('');
 }
 
@@ -806,7 +848,7 @@ async function submitWizard() {
     if (!r.success) {
       showErr(4, [r.message || 'Pendaftaran gagal.']);
       btn.disabled = false;
-      btn.textContent = '🚀 Buat Portal Sekolah';
+      btn.textContent = 'Buat Portal Sekolah';
       return;
     }
     state.result = r.data;
@@ -827,7 +869,7 @@ async function submitWizard() {
     showErr(4, ['Gagal menghubungi server: ' + e.message]);
   }
   btn.disabled = false;
-  btn.textContent = '🚀 Buat Portal Sekolah';
+  btn.textContent = 'Buat Portal Sekolah';
 }
 function copyAppUrl() {
   const url = $('success-url').textContent;
