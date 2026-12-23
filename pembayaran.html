@@ -16,6 +16,9 @@
     --shadow-md: 0 8px 24px rgba(15,23,42,.10);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Atribut hidden harus menang atas display CSS (mis. .btn { display:inline-flex })
+     agar toggle .hidden=true benar-benar menyembunyikan elemen. */
+  [hidden] { display: none !important; }
   html { scroll-behavior: smooth; }
   body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
   .wrap { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 20px; }
@@ -375,8 +378,9 @@ async function loadBilling() {
   } catch (e) {
     box.textContent = '• Gagal menghubungi server: ' + e.message;
     box.classList.add('show');
+  } finally {
+    busy(btn, false);
   }
-  busy(btn, false);
 }
 
 /* ---------------- Tahap 2: pilih paket ---------------- */
@@ -511,8 +515,11 @@ async function submitInvoice() {
   } catch (e) {
     box.textContent = '• Gagal menghubungi server: ' + e.message;
     box.classList.add('show');
+  } finally {
+    // SELALU reset tombol — bila gagal (mis. error gateway / rate limit),
+    // dulu tombol macet "Membuat tagihan…" selamanya sampai refresh.
+    busy(btn, false);
   }
-  busy(btn, false);
 }
 
 function renderInvoice(d) {
@@ -548,7 +555,12 @@ function renderInvoice(d) {
   // tombol fallback sempat tampil bila popup diblokir browser).
   const isGw = String(inv.method || '').toUpperCase() === 'GATEWAY';
   const gwNote = $('gw-note');
-  if (gwNote) gwNote.hidden = !isGw;
+  if (gwNote) {
+    // .ok-box default display:none → butuh class .show agar tampil
+    // (dulu hanya atribut hidden yang diubah → catatan tak pernah muncul).
+    gwNote.classList.toggle('show', isGw);
+    gwNote.hidden = !isGw;
+  }
   const bankLabel = $('bank-label');
   if (bankLabel) bankLabel.style.display = isGw ? 'none' : '';
   const bankListEl = $('bank-list');
