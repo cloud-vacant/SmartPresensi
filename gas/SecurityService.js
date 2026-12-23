@@ -11,6 +11,8 @@
  * MASTER_API_KEY (lihat APP_CONFIG.SAAS), bukan sesi login.
  * Fase 5: aksi panel superadmin (superAdminLogin + sa*) memakai SESI peran
  * SUPERADMIN (lihat SuperAdmin.js) — bukan MASTER_API_KEY.
+ * Fase 6: saSyncGatewayInvoices (sinkron pembayaran Midtrans) juga khusus
+ * SUPERADMIN (lihat Gateway.js).
  *
  * Sesi Fase 3 menyertakan identitas tenant — router memakainya untuk mengarahkan
  * request ke spreadsheet sekolah yang benar (sumber kebenaran: SESI, bukan input klien).
@@ -45,6 +47,8 @@ const ACTION_PERMISSIONS = {
   saDirectActivate: { roles: ['SUPERADMIN'] },
   saListActivationCodes: { roles: ['SUPERADMIN'] },
   saGetHealth: { roles: ['SUPERADMIN'] },
+  // --- Fase 6: sinkronisasi status pembayaran gateway (Midtrans) ---
+  saSyncGatewayInvoices: { roles: ['SUPERADMIN'] },
   // Aksi untuk semua pengguna yang sudah login (ADMIN / WALI_KELAS / GURU)
   logout: { roles: [] },
   getSessionInfo: { roles: [] },
