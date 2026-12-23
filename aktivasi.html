@@ -16,6 +16,7 @@
     --shadow-md: 0 8px 24px rgba(15,23,42,.10);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
   body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
   .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 20px; }
 
@@ -226,6 +227,7 @@ async function doActivate() {
   if (!/^[A-Z0-9]+-\d{1,2}M-[0-9A-F]{8}$/.test(code)) { box.textContent = '• Format kode salah. Contoh: PRO-3M-1A2B3C4D'; box.classList.add('show'); return; }
 
   const btn = $('act-btn');
+  const btnLabel = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Mengaktivasi…';
   try {
@@ -248,9 +250,11 @@ async function doActivate() {
   } catch (e) {
     box.textContent = '• Gagal menghubungi server: ' + e.message;
     box.classList.add('show');
+  } finally {
+    // SELALU kembalikan tombol — dulu `return` saat kode salah membuat tombol macet.
+    btn.disabled = false;
+    btn.innerHTML = btnLabel;
   }
-  btn.disabled = false;
-  btn.textContent = 'Aktifkan Paket';
 }
 
 (function init() {
