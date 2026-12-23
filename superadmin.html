@@ -1,0 +1,1164 @@
+<!--
+  superadmin.html — Panel SuperAdmin Penyedia (PresensiPintar Fase 5)
+  ------------------------------------------------------------------
+  Halaman INTERNAL penyedia (noindex, tidak di-link dari menu publik).
+  Backend: gas/SuperAdmin.js (aksi superAdminLogin + sa*, sesi peran SUPERADMIN).
+
+  5 Tab:
+    📊 Dashboard   — statistik, langganan segera berakhir, aktivasi terbaru
+    🏫 Sekolah     — cari/filter, tangguhkan-aktifkan, +trial, aktivasi langsung
+    🧾 Tagihan     — verifikasi transfer (tandai lunas), batalkan, kembalikan
+    🔑 Kode        — buat kode aktivasi (PRO-3M-XXXXXXXX) + kirim WA, riwayat
+    ⚙️ Sistem      — health check konfigurasi & data (pengganti editor GAS)
+
+  Mode demo: kosongkan CONFIG.API_URL → login superadmin / demo1234.
+-->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Panel SuperAdmin — PresensiPintar Cloud</title>
+<meta name="description" content="Panel internal penyedia PresensiPintar: kelola sekolah, tagihan, kode aktivasi, dan kesehatan sistem — tanpa membuka Apps Script." />
+<style>
+  :root {
+    --brand: #0f766e; --brand-dark: #115e59; --brand-light: #14b8a6;
+    --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+    --text: #0f172a; --muted: #64748b;
+    --ok: #059669; --err: #dc2626; --warn: #d97706;
+    --radius: 16px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.08);
+    --shadow-md: 0 8px 24px rgba(15,23,42,.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* ===== Topnav ===== */
+  .topnav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topnav .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-light)); color: #fff; display: grid; place-items: center; font-size: 17px; }
+  .brand small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .4px; }
+
+  /* ===== Buttons ===== */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 12px; padding: 12px 20px; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; transition: .15s; font-family: inherit; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-ghost { background: transparent; color: var(--brand); border-color: transparent; }
+  .btn-ghost:hover { background: #ecfdf5; }
+  .btn-danger { background: #fff; color: #b91c1c; border-color: #fecaca; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-ok { background: #fff; color: var(--ok); border-color: #a7f3d0; }
+  .btn-ok:hover { background: #ecfdf5; }
+  .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 10px; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ===== Cards & layout ===== */
+  .block { padding: 26px 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 24px; margin-bottom: 18px; }
+  .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .card-head h3 { margin: 0; font-size: 17px; }
+  .card-head .spacer { margin-left: auto; }
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
+
+  label { display: block; font-weight: 700; font-size: 13px; margin: 12px 0 6px; }
+  .input { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px; font-size: 15px; font-family: inherit; background: #fff; color: var(--text); }
+  .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .err-box { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
+  .err-box.show { display: block; }
+
+  /* ===== Tabs ===== */
+  .tabs-wrap { background: #fff; border-bottom: 1px solid var(--border); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 20px; }
+  .tab-btn { border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; color: var(--muted); font-family: inherit; transition: .15s; }
+  .tab-btn:hover { color: var(--brand); border-color: var(--brand); }
+  .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  /* ===== Stats ===== */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+  .stat .k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .stat .v { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .stat .v small { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .stat.accent { background: #f0fdfa; border-color: #99f6e4; }
+  .stat.warn { background: #fffbeb; border-color: #fde68a; }
+
+  /* ===== Tables ===== */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 760px; }
+  .tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  .tbl th { background: #f8fafc; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl td.id { font-family: Consolas, monospace; font-size: 12.5px; }
+  .tbl .act-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sluglink { color: var(--brand); font-weight: 700; text-decoration: none; font-family: Consolas, monospace; font-size: 12.5px; }
+  .sluglink:hover { text-decoration: underline; }
+
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: .4px; padding: 4px 11px; border-radius: 999px; }
+  .badge.trial { background: #fef3c7; color: #92400e; }
+  .badge.active { background: #d1fae5; color: #065f46; }
+  .badge.expired { background: #fee2e2; color: #991b1b; }
+  .badge.suspended { background: #e2e8f0; color: #475569; }
+  .badge.unknown { background: #e2e8f0; color: #334155; }
+
+  .st { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+  .st.PENDING { background: #fef3c7; color: #92400e; }
+  .st.PAID { background: #d1fae5; color: #065f46; }
+  .st.CANCELLED { background: #e2e8f0; color: #475569; }
+  .st.DEFAULT { background: #f1f5f9; color: #475569; }
+
+  .days { font-weight: 800; }
+  .days.warn { color: var(--warn); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .toolbar .input { width: auto; flex: 1; min-width: 180px; }
+  .toolbar select.input { flex: 0 0 auto; width: auto; min-width: 140px; }
+
+  .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); }
+  .empty-state .big { font-size: 38px; margin-bottom: 6px; }
+
+  /* ===== Login ===== */
+  .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  .login-card { width: 100%; max-width: 420px; }
+
+  /* ===== Kode hasil ===== */
+  .code-box { background: #0f172a; color: #5eead4; font-family: Consolas, monospace; font-size: 21px; letter-spacing: 1px; border-radius: 12px; padding: 16px; text-align: center; user-select: all; word-break: break-all; }
+  .code-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+
+  /* ===== Health / sistem ===== */
+  .h-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 14px; align-items: flex-start; }
+  .h-item:last-child { border-bottom: 0; }
+  .h-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; flex: 0 0 auto; }
+  .h-dot.ok { background: var(--ok); }
+  .h-dot.bad { background: var(--warn); }
+  .counts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+  .counts-grid .stat .v { font-size: 19px; }
+
+  .recent-item { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 13.5px; flex-wrap: wrap; }
+  .recent-item:last-child { border-bottom: 0; }
+  .recent-item .id { font-family: Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--brand); }
+
+  /* ===== Modal ===== */
+  .modal-ov { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; place-items: center; z-index: 100; padding: 16px; }
+  .modal-ov.show { display: grid; }
+  .modal-card { background: #fff; border-radius: 16px; max-width: 440px; width: 100%; padding: 22px; box-shadow: var(--shadow-md); }
+
+  .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 999; display: flex; flex-direction: column; gap: 8px; max-width: min(380px, calc(100vw - 32px)); }
+  .toast { background: #0f172a; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow-md); }
+  .toast.ok { background: #065f46; }
+  .toast.err { background: #991b1b; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    .topnav .wrap { min-height: 56px; }
+    .brand span.btxt small { display: none; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= VIEW: LOGIN ================= -->
+<div id="view-login" class="login-wrap">
+  <div class="card login-card">
+    <div class="brand" style="justify-content:center;">
+      <span class="brand-badge">P</span>
+      <span class="btxt">PresensiPintar<small>Cloud • SuperAdmin</small></span>
+    </div>
+    <h1 style="font-size:22px; text-align:center; margin:16px 0 4px;">Panel Penyedia</h1>
+    <p class="hint" style="text-align:center;">Halaman khusus penyedia — kelola pembayaran, sekolah &amp; aktivasi tanpa membuka Apps Script.</p>
+
+    <label for="login-user">Username</label>
+    <input class="input" id="login-user" autocomplete="username" placeholder="username superadmin" />
+    <label for="login-pass">Password</label>
+    <input class="input" id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
+
+    <div class="err-box" id="login-err"></div>
+
+    <button class="btn btn-primary" id="login-btn" style="width:100%; margin-top:18px;" onclick="doLogin()">Masuk →</button>
+    <p class="hint" id="demo-hint" style="text-align:center; margin-top:12px;" hidden>Mode demo aktif — login dengan <b>superadmin / demo1234</b>.</p>
+    <p class="hint" style="text-align:center; margin-top:6px;"><a href="./" style="color:var(--brand); font-weight:700;">← Beranda</a></p>
+  </div>
+</div>
+
+<!-- ================= VIEW: PANEL ================= -->
+<div id="view-panel" hidden>
+
+  <nav class="topnav">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="brand-badge">P</span>
+        <span class="btxt">PresensiPintar<small>Cloud • SuperAdmin</small></span>
+      </a>
+      <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+        <span class="hint" id="today-label" style="margin:0;"></span>
+        <button class="btn btn-outline btn-sm" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="tabs-wrap">
+    <div class="wrap tabs">
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="schools" onclick="switchTab('schools')">🏫 Sekolah</button>
+      <button class="tab-btn" data-tab="invoices" onclick="switchTab('invoices')">🧾 Tagihan</button>
+      <button class="tab-btn" data-tab="codes" onclick="switchTab('codes')">🔑 Kode Aktivasi</button>
+      <button class="tab-btn" data-tab="system" onclick="switchTab('system')">⚙️ Sistem</button>
+    </div>
+  </div>
+
+  <main class="block">
+    <div class="wrap">
+
+      <!-- ===== TAB: DASHBOARD ===== -->
+      <section id="tab-dashboard">
+        <div class="stat-grid" id="dash-stats"></div>
+        <div class="grid-2" style="margin-top:18px;">
+          <div class="card">
+            <div class="card-head">
+              <h3>⏳ Langganan Segera Berakhir (≤14 hari)</h3>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Muat ulang</button>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Sekolah</th><th>Paket</th><th>Berakhir</th><th>Sisa</th><th>Aksi</th></tr></thead>
+                <tbody id="dash-exp-tbody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="dash-exp-empty" hidden>
+              <div class="big">✅</div>
+              <p>Tidak ada langganan berakhir dalam 14 hari ke depan.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>🕐 Aktivasi Terbaru</h3></div>
+            <div id="dash-recent"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB: SEKOLAH ===== -->
+      <section id="tab-schools" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h3>🏫 Manajemen Sekolah (Tenant)</h3>
+            <span class="hint" id="sch-count" style="margin:0;"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" onclick="loadSchools()">↻ Muat ulang</button>
+          </div>
+          <div class="toolbar">
+            <input class="input" id="sch-q" placeholder="Cari nama sekolah / slug / username admin…" oninput="renderSchools()" />
+            <select class="input" id="sch-status" onchange="renderSchools()">
+              <option value="">Semua Status</option>
+              <option value="ACTIVE">Aktif</option>
+              <option value="TRIAL">Uji Coba</option>
+              <option value="EXPIRED">Kedaluwarsa</option>
+              <option value="SUSPENDED">Ditangguhkan</option>
+            </select>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Sekolah</th><th>Slug</th><th>Paket</th><th>Status</th><th>Berakhir</th><th>Sisa</th><th>Kontak WA</th><th>Aksi</th></tr></thead>
+              <tbody id="sch-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="sch-empty" hidden>
+            <div class="big">🏫</div>
+            <p>Tidak ada sekolah yang cocok dengan filter.</p>
+          </div>
+          <p class="hint" style="margin-top:12px;">
+            <b>Tangguhkan</b> memblokir login sekolah (utang / pelanggaran). <b>+Trial</b> memperpanjang masa uji coba.
+            <b>Aktivasi ⚡</b> = aktivasi langsung setelah transfer diverifikasi (tanpa kode).
+          </p>
+        </div>
+      </section>
+
+      <!-- ===== TAB: TAGIHAN ===== -->
+      <section id="tab-invoices" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h3>🧾 Tagihan Semua Sekolah</h3>
+            <span class="hint" id="inv-count" style="margin:0;"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" onclick="loadInvoices()">↻ Muat ulang</button>
+          </div>
+          <div class="toolbar">
+            <input class="input" id="inv-q" placeholder="Cari no. tagihan / sekolah / slug…" oninput="renderInvoices()" />
+            <select class="input" id="inv-status" onchange="renderInvoices()">
+              <option value="">Semua Status</option>
+              <option value="PENDING">Menunggu Verifikasi</option>
+              <option value="PAID">Lunas</option>
+              <option value="CANCELLED">Dibatalkan</option>
+            </select>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>No. Tagihan</th><th>Tanggal</th><th>Sekolah</th><th>Paket</th><th>Durasi</th><th>Nominal</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="inv-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="inv-empty" hidden>
+            <div class="big">🧾</div>
+            <p>Belum ada tagihan yang cocok.</p>
+          </div>
+          <p class="hint" style="margin-top:12px;">
+            Setelah transfer masuk (cek kode unik pada nominal), klik <b>Tandai Lunas</b> lalu beri paket lewat
+            <a href="#" onclick="switchTab('codes'); return false;" style="color:var(--brand); font-weight:700;">Kode Aktivasi</a>
+            atau tombol <b>Aktivasi ⚡</b> di tab Sekolah.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===== TAB: KODE AKTIVASI ===== -->
+      <section id="tab-codes" hidden>
+        <div class="card">
+          <div class="card-head"><h3>🔑 Buat Kode Aktivasi Baru</h3></div>
+          <div class="grid-2" style="grid-template-columns: 1fr 1fr; align-items:start;">
+            <div>
+              <label for="code-slug">Sekolah (slug)</label>
+              <select class="input" id="code-slug"></select>
+              <label for="code-plan">Paket</label>
+              <select class="input" id="code-plan" onchange="updateCodePrice()"></select>
+              <label for="code-months">Durasi (bulan)</label>
+              <select class="input" id="code-months" onchange="updateCodePrice()"></select>
+              <p class="hint" id="code-price"></p>
+              <button class="btn btn-primary" id="code-btn" style="margin-top:14px;" onclick="doGenerateCode()">🔑 Buat Kode</button>
+            </div>
+            <div>
+              <div id="code-result" hidden>
+                <label style="margin-top:0;">Kode Aktivasi (sekali pakai)</label>
+                <div class="code-box" id="code-value">—</div>
+                <p class="hint" id="code-note" style="text-align:center;"></p>
+                <div class="code-actions">
+                  <button class="btn btn-outline btn-sm" onclick="copyCode()">📋 Salin Kode</button>
+                  <a class="btn btn-primary btn-sm" id="code-wa" href="#" target="_blank" rel="noopener" hidden>💬 Kirim via WA</a>
+                </div>
+              </div>
+              <div class="empty-state" id="code-placeholder">
+                <div class="big">🔑</div>
+                <p>Kode akan muncul di sini setelah dibuat.</p>
+                <p style="font-size:13px;">Kode sekali pakai — hangus setelah aktivasi berhasil.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>📜 Riwayat Aktivasi Terpakai</h3>
+            <span class="hint" id="codes-count" style="margin:0;"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" onclick="loadCodes()">↻ Muat ulang</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Kode</th><th>Sekolah (slug)</th><th>Paket</th><th>Bulan</th><th>Aktif s.d.</th><th>Dipakai</th></tr></thead>
+              <tbody id="codes-tbody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="codes-empty" hidden>
+            <div class="big">📜</div>
+            <p>Belum ada kode yang terpakai.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB: SISTEM ===== -->
+      <section id="tab-system" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h3>⚙️ Kesehatan Sistem</h3>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" onclick="loadHealth()">↻ Muat ulang</button>
+          </div>
+          <div id="sys-checks"></div>
+          <div class="counts-grid" id="sys-counts"></div>
+          <p class="hint" id="sys-info" style="margin-top:14px;"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>📘 Panduan Pasang (sekali saja)</h3></div>
+          <ol class="hint" style="font-size:14px; padding-left:20px; line-height:1.9;">
+            <li>Di Apps Script, buat file baru <b>SuperAdmin</b> → salin isi <b>gas/SuperAdmin.js</b> dari repo.</li>
+            <li>Perbarui <b>Kode.js</b> &amp; <b>SecurityService.js</b> dengan versi terbaru dari repo (case router + izin Fase 5).</li>
+            <li>Jalankan sekali dari editor: <b>setupSuperAdmin('username', 'password')</b> — langsung aktif tanpa deploy ulang.</li>
+            <li>Deploy ulang: <i>Deploy → Manage deployments → Edit → New version</i>.</li>
+            <li>Buka halaman ini (<b>vacant.web.id/superadmin.html</b>) → login. Selesai — tak perlu buka editor lagi untuk operasional harian.</li>
+          </ol>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="block" style="padding-bottom:26px;">
+    <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+      <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
+    </div>
+  </footer>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div class="modal-ov" id="modal-ov">
+  <div class="modal-card">
+    <h3 id="modal-title" style="margin-bottom:4px;"></h3>
+    <p class="hint" id="modal-sub"></p>
+    <div id="modal-body"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:18px;">
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary btn-sm" id="modal-ok" onclick="modalOk()">Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ============================================================
+ * KONFIGURASI — API_URL kosong = mode demo (mock browser).
+ * ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbwhE05skEF6L9VW_gcMBFGQGRXnu60hAhQDS0C2swAtmLZjGfETE4ISfGu63PYmDEZCQg/exec',
+  APP_BASE_URL: 'https://vacant.web.id'
+};
+const TOKEN_KEY = 'pp_sa_token';
+
+const state = {
+  token: '',
+  dashboard: null,   // { today, totals, expiring_soon, recent_activations, plans, payment_info }
+  tenants: [],       // saListTenants
+  invoices: [],      // saListInvoices
+  codes: [],          // saListActivationCodes
+  health: null        // saGetHealth
+};
+
+/* ---------------- API ---------------- */
+async function api(action, payload) {
+  if (!CONFIG.API_URL) return MOCK_API[action] ? MOCK_API[action](payload || {}) : { success: false, message: 'Aksi demo tidak tersedia.' };
+  const body = Object.assign({}, payload || {});
+  if (state.token) body.token = state.token;
+  const res = await fetch(CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, payload: body })
+  });
+  const r = await res.json();
+  if (r && r.code === 'AUTH_EXPIRED' && state.token) forceLogout('Sesi berakhir — silakan login kembali.');
+  return r;
+}
+async function safeApi(action, payload) {
+  try { return await api(action, payload); }
+  catch (e) { toast('Gagal menghubungi server: ' + e.message, 'err'); return { success: false }; }
+}
+
+/* ---------------- Util ---------------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function rp(n) { return 'Rp ' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function fmtDate(iso) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3) return iso || '-';
+  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return parseInt(p[2], 10) + ' ' + (bulan[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+}
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  $('toast-wrap').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+function busy(btn, on, labelBusy) {
+  if (!btn) return;
+  if (on) { btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>' + (labelBusy || 'Memproses…'); }
+  else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+}
+function stateBadge(t) {
+  const map = {
+    ACTIVE: ['active', '✓ AKTIF'],
+    TRIAL: ['trial', 'UJI COBA'],
+    EXPIRED: ['expired', 'KEDALUWARSA'],
+    SUSPENDED: ['suspended', '⏸ DITANGGUHKAN']
+  };
+  const m = map[t] || ['unknown', String(t || '-').toUpperCase()];
+  return '<span class="badge ' + m[0] + '">' + m[1] + '</span>';
+}
+function daysCell(t) {
+  const d = t.days_left;
+  if (typeof d !== 'number') return '—';
+  if (d < 0) return '<span class="days warn">habis</span>';
+  return '<span class="days' + (d <= 7 ? ' warn' : '') + '">' + d + ' hari</span>';
+}
+function tblToggle(tbodyId, emptyId, hasRows) {
+  $(tbodyId).closest('.tbl-wrap').style.display = hasRows ? '' : 'none';
+  $(emptyId).hidden = hasRows;
+}
+
+/* ---------------- Login / Logout ---------------- */
+async function doLogin() {
+  const box = $('login-err');
+  box.classList.remove('show');
+  const u = $('login-user').value.trim();
+  const p = $('login-pass').value;
+  if (!u || !p) {
+    box.textContent = '• Username dan password wajib diisi.';
+    box.classList.add('show');
+    return;
+  }
+  const btn = $('login-btn');
+  busy(btn, true, 'Memeriksa…');
+  try {
+    const r = await api('superAdminLogin', { username: u, password: p });
+    if (!r.success) {
+      box.textContent = '• ' + (r.message || 'Login gagal.');
+      box.classList.add('show');
+      return;
+    }
+    state.token = r.data.token;
+    sessionStorage.setItem(TOKEN_KEY, state.token);
+    enterPanel();
+    await loadAll();
+  } catch (e) {
+    box.textContent = '• Gagal menghubungi server: ' + e.message;
+    box.classList.add('show');
+  }
+  busy(btn, false);
+}
+
+function enterPanel() {
+  $('view-login').hidden = true;
+  $('view-panel').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function forceLogout(msg) {
+  state.token = '';
+  sessionStorage.removeItem(TOKEN_KEY);
+  $('view-panel').hidden = true;
+  $('view-login').hidden = false;
+  if (msg) {
+    const box = $('login-err');
+    box.textContent = '• ' + msg;
+    box.classList.add('show');
+  }
+}
+
+async function doLogout() {
+  const t = state.token;
+  state.token = '';
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (CONFIG.API_URL && t) {
+    try { await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', payload: { token: t } }) }); } catch (_) {}
+  }
+  $('view-panel').hidden = true;
+  $('view-login').hidden = false;
+  toast('Anda telah keluar.', 'ok');
+}
+
+/* ---------------- Tabs ---------------- */
+function switchTab(name) {
+  ['dashboard', 'schools', 'invoices', 'codes', 'system'].forEach(t => {
+    $('tab-' + t).hidden = (t !== name);
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- Loaders ---------------- */
+async function loadAll() {
+  await Promise.all([loadDashboard(), loadSchools(), loadInvoices(), loadCodes(), loadHealth()]);
+}
+
+async function loadDashboard() {
+  const r = await safeApi('saGetDashboard', {});
+  if (!r.success) return;
+  state.dashboard = r.data;
+  if (state.dashboard && state.dashboard.plans) renderPlanOptions();
+  renderDashboard();
+}
+
+async function loadSchools() {
+  const r = await safeApi('saListTenants', {});
+  if (!r.success) return;
+  state.tenants = (r.data && r.data.tenants) || [];
+  renderSchools();
+  renderCodeForm();
+}
+
+async function loadInvoices() {
+  const r = await safeApi('saListInvoices', {});
+  if (!r.success) return;
+  state.invoices = (r.data && r.data.invoices) || [];
+  renderInvoices();
+}
+
+async function loadCodes() {
+  const r = await safeApi('saListActivationCodes', {});
+  if (!r.success) return;
+  state.codes = (r.data && r.data.codes) || [];
+  renderCodes();
+}
+
+async function loadHealth() {
+  const r = await safeApi('saGetHealth', {});
+  if (!r.success) return;
+  state.health = r.data;
+  renderSystem();
+}
+
+/* ---------------- Dashboard ---------------- */
+function renderDashboard() {
+  const d = state.dashboard;
+  if (!d) return;
+  const t = d.totals || {};
+  $('today-label').textContent = 'Hari ini: ' + fmtDate(d.today);
+
+  const stats = [
+    ['Total Sekolah', t.tenants || 0, ''],
+    ['Aktif', t.active || 0, 'accent'],
+    ['Uji Coba', t.trial || 0, ''],
+    ['Kedaluwarsa', t.expired || 0, ''],
+    ['Ditangguhkan', t.suspended || 0, ''],
+    ['Tagihan Pending', t.invoices_pending || 0, t.invoices_pending ? 'warn' : ''],
+    ['Pendapatan Lunas', rp(t.revenue || 0), 'accent']
+  ];
+  $('dash-stats').innerHTML = stats.map(s =>
+    '<div class="stat ' + (s[2] || '') + '"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + '</div></div>'
+  ).join('');
+
+  const exp = d.expiring_soon || [];
+  tblToggle('dash-exp-tbody', 'dash-exp-empty', exp.length > 0);
+  $('dash-exp-tbody').innerHTML = exp.map(tn => '<tr>' +
+    '<td><b>' + esc(tn.school_name) + '</b></td>' +
+    '<td>' + esc(tn.plan) + '</td>' +
+    '<td>' + fmtDate(tn.ends_at) + '</td>' +
+    '<td>' + daysCell(tn) + '</td>' +
+    '<td class="act-cell">' +
+      '<button class="btn btn-outline btn-sm" onclick="jumpToCode(\'' + tn.slug + '\')">🔑 Kode</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="openDirectActivate(\'' + tn.slug + '\')">⚡ Aktivasi</button>' +
+    '</td></tr>').join('');
+
+  const rec = d.recent_activations || [];
+  $('dash-recent').innerHTML = rec.length
+    ? rec.map(c => '<div class="recent-item">' +
+        '<span class="id">' + esc(c.code) + '</span>' +
+        '<span>' + esc(c.tenant_slug) + '</span>' +
+        '<span class="badge trial" style="font-size:10.5px;">' + esc(c.plan) + ' · ' + esc(c.months) + ' bln</span>' +
+        '<span class="hint" style="margin:0;">s.d. ' + fmtDate(c.activated_until) + '</span>' +
+        '<span class="hint" style="margin:0; margin-left:auto;">' + fmtDate(String(c.used_at || '').slice(0, 10)) + '</span>' +
+      '</div>').join('')
+    : '<div class="empty-state"><div class="big">🕓</div><p>Belum ada aktivasi tercatat.</p></div>';
+}
+
+/* ---------------- Sekolah ---------------- */
+function renderSchools() {
+  const q = $('sch-q').value.trim().toLowerCase();
+  const st = $('sch-status').value;
+  let list = state.tenants;
+  if (st) list = list.filter(t => t.state === st);
+  if (q) list = list.filter(t =>
+    String(t.school_name || '').toLowerCase().indexOf(q) !== -1 ||
+    String(t.slug || '').indexOf(q) !== -1 ||
+    String(t.admin_username || '').toLowerCase().indexOf(q) !== -1);
+
+  $('sch-count').textContent = list.length + ' sekolah';
+  tblToggle('sch-tbody', 'sch-empty', list.length > 0);
+  $('sch-tbody').innerHTML = list.map(t => {
+    const actions = [
+      '<button class="btn btn-outline btn-sm" title="Buat kode aktivasi" onclick="jumpToCode(\'' + t.slug + '\')">🔑 Kode</button>',
+      '<button class="btn btn-ghost btn-sm" title="Perpanjang masa uji coba" onclick="openExtendTrial(\'' + t.slug + '\')">+Trial</button>',
+      '<button class="btn btn-ghost btn-sm" title="Aktivasi langsung (tanpa kode)" onclick="openDirectActivate(\'' + t.slug + '\')">⚡ Aktivasi</button>'
+    ];
+    if (t.state === 'SUSPENDED') {
+      actions.push('<button class="btn btn-ok btn-sm" onclick="setTenantStatus(\'' + t.slug + '\', \'ACTIVE\')">▶ Aktifkan</button>');
+    } else {
+      actions.push('<button class="btn btn-danger btn-sm" onclick="setTenantStatus(\'' + t.slug + '\', \'SUSPENDED\')">🔒 Tangguhkan</button>');
+    }
+    return '<tr>' +
+      '<td><b>' + esc(t.school_name) + '</b></td>' +
+      '<td><a class="sluglink" href="app.html?t=' + encodeURIComponent(t.slug) + '" target="_blank" rel="noopener" title="Buka aplikasi sekolah">' + esc(t.slug) + ' ↗</a></td>' +
+      '<td>' + esc(t.plan || '-') + '</td>' +
+      '<td>' + stateBadge(t.state) + '</td>' +
+      '<td>' + fmtDate(t.ends_at) + '</td>' +
+      '<td>' + daysCell(t) + '</td>' +
+      '<td>' + (t.contact_wa ? '<a class="sluglink" href="https://wa.me/' + esc(t.contact_wa) + '" target="_blank" rel="noopener">' + esc(t.contact_wa) + '</a>' : '—') + '</td>' +
+      '<td><div class="act-cell">' + actions.join('') + '</div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function setTenantStatus(slug, status) {
+  const label = status === 'SUSPENDED' ? 'DITANGGUHKAN (login sekolah diblokir)' : 'diaktifkan kembali';
+  if (!confirm('Ubah status "' + slug + '" menjadi ' + label + '?')) return;
+  const r = await safeApi('saSaveTenantStatus', { slug: slug, status: status });
+  toast(r.message, r.success ? 'ok' : 'err');
+  if (r.success) { await loadSchools(); await loadDashboard(); }
+}
+
+/* ---------------- Tagihan ---------------- */
+function renderInvoices() {
+  const q = $('inv-q').value.trim().toLowerCase();
+  const st = $('inv-status').value;
+  let list = state.invoices;
+  if (st) list = list.filter(inv => inv.status === st);
+  if (q) list = list.filter(inv =>
+    String(inv.tenant_slug || '').indexOf(q) !== -1 ||
+    String(inv.school_name || '').toLowerCase().indexOf(q) !== -1 ||
+    String(inv.invoice_id || '').toLowerCase().indexOf(q) !== -1);
+
+  $('inv-count').textContent = list.length + ' tagihan';
+  tblToggle('inv-tbody', 'inv-empty', list.length > 0);
+  $('inv-tbody').innerHTML = list.map(inv => {
+    const stx = inv.status || 'DEFAULT';
+    const stLabel = stx === 'PENDING' ? 'Menunggu Verifikasi' : stx === 'PAID' ? 'Lunas' : stx === 'CANCELLED' ? 'Dibatalkan' : esc(stx);
+    let actions = '';
+    if (stx === 'PENDING') {
+      actions =
+        '<button class="btn btn-ok btn-sm" onclick="setInvoiceStatus(\'' + esc(inv.invoice_id) + '\', \'PAID\')">✓ Tandai Lunas</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="setInvoiceStatus(\'' + esc(inv.invoice_id) + '\', \'CANCELLED\')">✕ Batalkan</button>';
+    } else {
+      actions = '<button class="btn btn-outline btn-sm" onclick="setInvoiceStatus(\'' + esc(inv.invoice_id) + '\', \'PENDING\')">↩ Kembalikan ke Pending</button>';
+    }
+    return '<tr>' +
+      '<td class="id">' + esc(inv.invoice_id) + '</td>' +
+      '<td>' + fmtDate(inv.created_at) + '</td>' +
+      '<td><b>' + esc(inv.school_name) + '</b><br /><span class="hint">' + esc(inv.tenant_slug) + '</span></td>' +
+      '<td>' + esc(inv.plan) + '</td>' +
+      '<td>' + esc(inv.cycles || 1) + ' bulan</td>' +
+      '<td><b>' + rp(inv.amount) + '</b>' + (inv.unique_code ? ' <small style="color:var(--muted);">(kode ' + esc(inv.unique_code) + ')</small>' : '') + '</td>' +
+      '<td>' + (inv.method === 'GATEWAY' ? 'Link Pembayaran' : 'Transfer') + '</td>' +
+      '<td><span class="st ' + esc(stx) + '">' + stLabel + '</span></td>' +
+      '<td><div class="act-cell">' + actions + '</div></td>' +
+    '</tr>';
+  }).join('');
+}
+
+async function setInvoiceStatus(invoiceId, status) {
+  const label = status === 'PAID' ? 'LUNAS' : status === 'CANCELLED' ? 'DIBATALKAN' : 'PENDING';
+  if (!confirm('Ubah tagihan ' + invoiceId + ' menjadi ' + label + '?')) return;
+  const r = await safeApi('saSetInvoiceStatus', { invoice_id: invoiceId, status: status });
+  toast(r.message, r.success ? 'ok' : 'err');
+  if (r.success) {
+    await loadInvoices();
+    await loadDashboard();
+    if (status === 'PAID') {
+      toast('Lanjutkan: buat kode aktivasi / aktivasi langsung agar paket berlaku.', 'ok');
+    }
+  }
+}
+
+/* ---------------- Kode Aktivasi ---------------- */
+function renderPlanOptions() {
+  const plans = ((state.dashboard && state.dashboard.plans) || []).filter(p => p.id !== 'TRIAL');
+  $('code-plan').innerHTML = plans.map(p =>
+    '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + esc(p.id) + ') — ' + esc(p.price) + '</option>').join('');
+  populateMonths();
+  updateCodePrice();
+}
+
+/** Isi dropdown durasi 1-12 bulan (dipanggil ulang agar aman bila data datang belakangan). */
+function populateMonths() {
+  const sel = $('code-months');
+  if (sel && sel.options.length) return;
+  if (!sel) return;
+  let html = '';
+  for (let i = 1; i <= 12; i++) html += '<option value="' + i + '"' + (i === 1 ? ' selected' : '') + '>' + i + ' bulan</option>';
+  sel.innerHTML = html;
+}
+
+function renderCodeForm() {
+  const cur = $('code-slug').value;
+  $('code-slug').innerHTML = state.tenants.map(t =>
+    '<option value="' + esc(t.slug) + '">' + esc(t.school_name) + ' (' + esc(t.slug) + ')</option>').join('');
+  if (cur && state.tenants.some(t => t.slug === cur)) $('code-slug').value = cur;
+}
+
+function updateCodePrice() {
+  const plans = ((state.dashboard && state.dashboard.plans) || []);
+  const p = plans.find(x => x.id === $('code-plan').value);
+  const m = parseInt($('code-months').value, 10) || 1;
+  if (p && p.price_num) $('code-price').innerHTML = 'Nominal langganan: <b>' + rp(p.price_num * m) + '</b> (' + rp(p.price_num) + ' × ' + m + ' bulan)';
+  else $('code-price').textContent = '';
+}
+
+function jumpToCode(slug) {
+  switchTab('codes');
+  renderCodeForm();
+  $('code-slug').value = slug;
+  $('code-result').hidden = true;
+  $('code-placeholder').hidden = false;
+  toast('Sekolah "' + slug + '" dipilih di formulir kode aktivasi.');
+}
+
+async function doGenerateCode() {
+  const slug = $('code-slug').value;
+  const plan = $('code-plan').value;
+  const months = parseInt($('code-months').value, 10) || 1;
+  if (!slug) { toast('Pilih sekolah dulu.', 'err'); return; }
+  const btn = $('code-btn');
+  busy(btn, true, 'Membuat…');
+  try {
+    const r = await api('saGenerateActivationCode', { slug: slug, plan: plan, months: months });
+    if (!r.success) { toast(r.message, 'err'); return; }
+    const d = r.data;
+    $('code-value').textContent = d.code;
+    $('code-note').innerHTML = 'Untuk <b>' + esc(d.tenant.school_name) + '</b> — paket ' + esc(d.plan) + ', ' + esc(d.months) +
+      ' bulan' + (d.amount_hint ? ' (' + rp(d.amount_hint) + ')' : '') + '. ' + esc(d.note || '');
+    const wa = $('code-wa');
+    if (d.wa_url) { wa.href = d.wa_url; wa.hidden = false; } else { wa.hidden = true; }
+    $('code-result').hidden = false;
+    $('code-placeholder').hidden = true;
+    toast('Kode aktivasi berhasil dibuat.', 'ok');
+  } catch (e) {
+    toast('Gagal menghubungi server: ' + e.message, 'err');
+  }
+  busy(btn, false);
+}
+
+function copyCode() {
+  const t = $('code-value').textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(() => toast('Kode disalin: ' + t, 'ok'), () => toast('Gagal menyalin — salin manual.', 'err'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Kode disalin: ' + t, 'ok'); }
+    catch (_) { toast('Gagal menyalin — salin manual.', 'err'); }
+    ta.remove();
+  }
+}
+
+function renderCodes() {
+  $('codes-count').textContent = state.codes.length + ' aktivasi tercatat';
+  tblToggle('codes-tbody', 'codes-empty', state.codes.length > 0);
+  $('codes-tbody').innerHTML = state.codes.map(c => '<tr>' +
+    '<td class="id">' + esc(c.code) + '</td>' +
+    '<td>' + esc(c.tenant_slug) + '</td>' +
+    '<td>' + esc(c.plan) + '</td>' +
+    '<td>' + esc(c.months || '-') + '</td>' +
+    '<td>' + fmtDate(c.activated_until) + '</td>' +
+    '<td>' + fmtDate(String(c.used_at || '').slice(0, 10)) + '</td>' +
+  '</tr>').join('');
+}
+
+/* ---------------- Sistem / Health ---------------- */
+function renderSystem() {
+  const h = state.health;
+  if (!h) return;
+  $('sys-checks').innerHTML = (h.checks || []).map(c =>
+    '<div class="h-item"><span class="h-dot ' + (c.ok ? 'ok' : 'bad') + '"></span><span>' + esc(c.label) + '</span></div>'
+  ).join('');
+  const ct = h.counts || {};
+  const items = [
+    ['Sekolah', ct.tenants], ['Aktif', ct.active], ['Uji Coba', ct.trial],
+    ['Kedaluwarsa', ct.expired], ['Ditangguhkan', ct.suspended],
+    ['Tagihan', ct.invoices], ['Pending', ct.invoices_pending], ['Lunas', ct.invoices_paid],
+    ['Aktivasi', ct.codes_used]
+  ];
+  $('sys-counts').innerHTML = items.map(it =>
+    '<div class="stat"><div class="k">' + it[0] + '</div><div class="v">' + (it[1] === undefined ? '—' : it[1]) + '</div></div>').join('');
+  $('sys-info').innerHTML = 'Versi backend: <b>v' + esc(h.version || '-') + '</b> · Hari ini: <b>' + fmtDate(h.today) + '</b> · Halaman panel: <b>' + CONFIG.APP_BASE_URL + '/superadmin.html</b>';
+}
+
+/* ---------------- Modal ---------------- */
+let modalAction = null;
+function openModal(title, sub, bodyHtml, okLabel, fn) {
+  $('modal-title').textContent = title;
+  $('modal-sub').textContent = sub || '';
+  $('modal-body').innerHTML = bodyHtml;
+  $('modal-ok').textContent = okLabel || 'Lanjutkan';
+  modalAction = fn;
+  $('modal-ov').classList.add('show');
+}
+function closeModal() {
+  $('modal-ov').classList.remove('show');
+  modalAction = null;
+}
+async function modalOk() {
+  const fn = modalAction;
+  if (!fn) { closeModal(); return; }
+  try { await fn(); }
+  catch (e) { toast('Terjadi kesalahan: ' + e.message, 'err'); }
+  closeModal();
+}
+
+function tenantBySlug(slug) {
+  return state.tenants.find(t => t.slug === slug) || null;
+}
+
+function openExtendTrial(slug) {
+  const t = tenantBySlug(slug);
+  openModal('Perpanjang Masa Uji Coba',
+    'Sekolah: ' + (t ? t.school_name + ' (' + slug + ')' : slug),
+    '<label for="m-days">Jumlah hari (1-90)</label>' +
+    '<input class="input" id="m-days" type="number" min="1" max="90" value="7" />' +
+    '<p class="hint">Bila masa uji coba lama masih berjalan, perpanjangan menyusul setelahnya.</p>',
+    'Perpanjang',
+    async () => {
+      const days = parseInt($('m-days').value, 10);
+      const r = await safeApi('saExtendTrial', { slug: slug, days: days });
+      toast(r.message, r.success ? 'ok' : 'err');
+      if (r.success) { await loadSchools(); await loadDashboard(); await loadHealth(); }
+    });
+}
+
+function planSelectHtml(selId) {
+  const plans = ((state.dashboard && state.dashboard.plans) || []).filter(p => p.id !== 'TRIAL');
+  return '<label for="' + selId + '">Paket</label>' +
+    '<select class="input" id="' + selId + '" onchange="updateModalPrice()">' +
+    plans.map(p => '<option value="' + esc(p.id) + '"' + (p.highlight ? ' selected' : '') + '>' + esc(p.name) + ' (' + esc(p.id) + ') — ' + esc(p.price) + '</option>').join('') +
+    '</select>' +
+    '<label for="m-months">Durasi (bulan)</label>' +
+    '<select class="input" id="m-months" onchange="updateModalPrice()">' +
+    Array.from({ length: 12 }, (_, i) => '<option value="' + (i + 1) + '"' + (i === 0 ? ' selected' : '') + '>' + (i + 1) + ' bulan</option>').join('') +
+    '</select>' +
+    '<p class="hint" id="m-price"></p>';
+}
+
+function updateModalPrice() {
+  const plans = ((state.dashboard && state.dashboard.plans) || []);
+  const p = plans.find(x => x.id === $('m-plan').value);
+  const m = parseInt(($('m-months') || {}).value, 10) || 1;
+  const el = $('m-price');
+  if (el) el.innerHTML = (p && p.price_num) ? 'Nominal langganan: <b>' + rp(p.price_num * m) + '</b>' : '';
+}
+
+function openDirectActivate(slug) {
+  const t = tenantBySlug(slug);
+  openModal('Aktivasi Langsung (tanpa kode)',
+    'Sekolah: ' + (t ? t.school_name + ' (' + slug + ')' : slug) + ' — gunakan setelah transfer diverifikasi.',
+    planSelectHtml('m-plan'),
+    '⚡ Aktifkan Paket',
+    async () => {
+      const plan = $('m-plan').value;
+      const months = parseInt($('m-months').value, 10);
+      const r = await safeApi('saDirectActivate', { slug: slug, plan: plan, months: months });
+      toast(r.message, r.success ? 'ok' : 'err');
+      if (r.success) { await loadSchools(); await loadInvoices(); await loadDashboard(); await loadCodes(); await loadHealth(); }
+    });
+  setTimeout(updateModalPrice, 0);
+}
+
+/* ============================================================
+ * MOCK (mode demo — API_URL kosong). Login: superadmin / demo1234
+ * ============================================================ */
+const MOCK_SEED_TENANTS = [
+  { slug: 'sma5bdg', school_name: 'SMA Negeri 5 Bandung', plan: 'PRO', status: 'ACTIVE', trial_ends_at: '', plan_ends_at: '2027-01-12', contact_wa: '628111111111', admin_username: 'admin', student_count: 612, created_at: '2026-10-24' },
+  { slug: 'sdittel', school_name: 'SDIT Teladan', plan: 'TRIAL', status: 'TRIAL', trial_ends_at: '2027-01-04', plan_ends_at: '', contact_wa: '628222222222', admin_username: 'admin', student_count: 180, created_at: '2026-12-05' },
+  { slug: 'man2jkt', school_name: 'MAN 2 Jakarta', plan: 'PRO', status: 'EXPIRED', trial_ends_at: '', plan_ends_at: '2026-12-18', contact_wa: '628333333333', admin_username: 'admin', student_count: 740, created_at: '2026-08-25' },
+  { slug: 'smpitnh', school_name: 'SMPIT Nur Hidayah', plan: 'TRIAL', status: 'SUSPENDED', trial_ends_at: '2026-12-21', plan_ends_at: '', contact_wa: '628444444444', admin_username: 'admin', student_count: 240, created_at: '2026-11-08' },
+  { slug: 'yayasan-pelita', school_name: 'Yayasan Pelita Bangsa', plan: 'GROUP', status: 'ACTIVE', trial_ends_at: '', plan_ends_at: '2027-02-01', contact_wa: '628555555555', admin_username: 'admin', student_count: 2310, created_at: '2026-07-26' }
+];
+const MOCK_PLANS = [
+  { id: 'TRIAL', name: 'Uji Coba', price: 'Gratis', period: '30 hari', price_num: 0, highlight: false, features: [] },
+  { id: 'PRO', name: 'Sekolah', price: 'Rp 99.000', period: 'per bulan', price_num: 99000, highlight: true, features: [] },
+  { id: 'GROUP', name: 'Yayasan', price: 'Rp 499.000', period: 'per bulan', price_num: 499000, highlight: false, features: [] }
+];
+function mockDb() {
+  try {
+    const db = JSON.parse(localStorage.getItem('pp_sa_mock') || 'null');
+    if (db) return db;
+  } catch (_) {}
+  const db = {
+    tenants: MOCK_SEED_TENANTS.slice(),
+    invoices: [
+      { invoice_id: 'INV-20261220-0001', tenant_slug: 'sma5bdg', school_name: 'SMA Negeri 5 Bandung', plan: 'PRO', cycles: 1, amount: 99123, unique_code: 123, method: 'TRANSFER', status: 'PENDING', created_at: '2026-12-20', paid_at: '' },
+      { invoice_id: 'INV-20261218-0007', tenant_slug: 'sma5bdg', school_name: 'SMA Negeri 5 Bandung', plan: 'PRO', cycles: 3, amount: 297456, unique_code: 456, method: 'TRANSFER', status: 'PAID', created_at: '2026-12-18', paid_at: '2026-12-19' },
+      { invoice_id: 'INV-20261221-0002', tenant_slug: 'sdittel', school_name: 'SDIT Teladan', plan: 'PRO', cycles: 1, amount: 99234, unique_code: 234, method: 'TRANSFER', status: 'PENDING', created_at: '2026-12-21', paid_at: '' },
+      { invoice_id: 'INV-20261210-0004', tenant_slug: 'yayasan-pelita', school_name: 'Yayasan Pelita Bangsa', plan: 'GROUP', cycles: 1, amount: 499789, unique_code: 789, method: 'GATEWAY', status: 'PAID', created_at: '2026-12-10', paid_at: '2026-12-11' }
+    ],
+    codes: [
+      { code: 'PRO-3M-1A2B3C4D', tenant_slug: 'sma5bdg', plan: 'PRO', months: 3, activated_until: '2027-01-12', used_at: '2026-12-19T09:12:00.000Z' },
+      { code: 'GROUP-1M-9F8E7D6C', tenant_slug: 'yayasan-pelita', plan: 'GROUP', months: 1, activated_until: '2027-02-01', used_at: '2026-12-11T15:40:00.000Z' }
+    ]
+  };
+  localStorage.setItem('pp_sa_mock', JSON.stringify(db));
+  return db;
+}
+function mockSave(db) { localStorage.setItem('pp_sa_mock', JSON.stringify(db)); }
+function mockTenantViews() {
+  const today = new Date().toISOString().slice(0, 10);
+  return mockDb().tenants.map(function (t) {
+    const regStatus = String(t.status || '').toUpperCase();
+    let state, endsAt, daysLeft;
+    if (regStatus === 'SUSPENDED') { state = 'SUSPENDED'; endsAt = t.plan_ends_at || t.trial_ends_at || ''; }
+    else if (t.plan_ends_at && t.plan_ends_at >= today) { state = 'ACTIVE'; endsAt = t.plan_ends_at; }
+    else if (t.trial_ends_at && t.trial_ends_at >= today) { state = 'TRIAL'; endsAt = t.trial_ends_at; }
+    else { state = 'EXPIRED'; endsAt = t.plan_ends_at || t.trial_ends_at || ''; }
+    daysLeft = endsAt ? Math.round((new Date(endsAt) - new Date(today)) / 86400000) : null;
+    return Object.assign({}, t, { state: state, days_left: daysLeft, ends_at: endsAt, registry_status: regStatus });
+  });
+}
+function mockFindTenant(db, slug) {
+  return db.tenants.find(function (t) { return t.slug === slug; }) || null;
+}
+const MOCK_API = {
+  superAdminLogin: function (p) {
+    if (String(p.username || '').trim().toLowerCase() === 'superadmin' && String(p.password || '') === 'demo1234') {
+      return { success: true, message: 'Selamat datang (demo)!', data: { token: 'mock-token', role: 'SUPERADMIN', expires_in: 21600 } };
+    }
+    return { success: false, message: 'Mode demo: login dengan superadmin / demo1234.', code: 'SA_INVALID' };
+  },
+  logout: function () { return { success: true, message: 'Keluar (demo).' }; },
+  getSessionInfo: function () { return { success: true, message: 'demo', data: { role: 'SUPERADMIN', username: 'superadmin' } }; },
+  saGetDashboard: function () {
+    const tenants = mockTenantViews();
+    const invoices = mockDb().invoices;
+    const totals = { tenants: tenants.length, active: 0, trial: 0, expired: 0, suspended: 0, invoices_pending: 0, invoices_paid: 0, invoices_cancelled: 0, revenue: 0, pending_amount: 0 };
+    tenants.forEach(function (t) { if (totals[t.state.toLowerCase()] !== undefined) totals[t.state.toLowerCase()]++; });
+    invoices.forEach(function (inv) {
+      if (inv.status === 'PAID') { totals.invoices_paid++; totals.revenue += inv.amount; }
+      else if (inv.status === 'PENDING') { totals.invoices_pending++; totals.pending_amount += inv.amount; }
+      else if (inv.status === 'CANCELLED') totals.invoices_cancelled++;
+    });
+    return {
+      success: true, message: 'demo', data: {
+        today: new Date().toISOString().slice(0, 10),
+        totals: totals,
+        expiring_soon: tenants.filter(function (t) { return t.state === 'ACTIVE' && t.days_left >= 0 && t.days_left <= 14; }).slice(0, 8),
+        recent_activations: mockDb().codes.slice(-6).reverse(),
+        plans: MOCK_PLANS,
+        payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {} }
+      }
+    };
+  },
+  saListTenants: function () {
+    return { success: true, message: 'demo', data: { tenants: mockTenantViews() } };
+  },
+  saSaveTenantStatus: function (p) {
+    const db = mockDb();
+    const t = mockFindTenant(db, p.slug);
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan (demo).' };
+    t.status = p.status;
+    mockSave(db);
+    return { success: true, message: 'Status "' + t.school_name + '" → ' + p.status + ' (demo).' };
+  },
+  saExtendTrial: function (p) {
+    const db = mockDb();
+    const t = mockFindTenant(db, p.slug);
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan (demo).' };
+    const today = new Date().toISOString().slice(0, 10);
+    const base = (t.trial_ends_at && t.trial_ends_at >= today) ? t.trial_ends_at : today;
+    const d = new Date(base); d.setDate(d.getDate() + parseInt(p.days, 10));
+    t.trial_ends_at = d.toISOString().slice(0, 10);
+    if (t.status === 'EXPIRED') t.status = 'TRIAL';
+    mockSave(db);
+    return { success: true, message: 'Trial "' + t.school_name + '" + ' + p.days + ' hari (demo).' };
+  },
+  saListInvoices: function () {
+    return { success: true, message: 'demo', data: { invoices: mockDb().invoices.slice().reverse() } };
+  },
+  saSetInvoiceStatus: function (p) {
+    const db = mockDb();
+    const inv = db.invoices.find(function (i) { return i.invoice_id === p.invoice_id; });
+    if (!inv) return { success: false, message: 'Tagihan tidak ditemukan (demo).' };
+    inv.status = p.status;
+    inv.paid_at = (p.status === 'PAID') ? new Date().toISOString().slice(0, 10) : '';
+    mockSave(db);
+    return { success: true, message: 'Tagihan ' + inv.invoice_id + ' → ' + p.status + ' (demo).', data: { invoice: inv } };
+  },
+  saGenerateActivationCode: function (p) {
+    const db = mockDb();
+    const t = mockFindTenant(db, p.slug);
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan (demo).' };
+    const hex = '00000000' + Math.floor(Math.random() * 0xFFFFFFFF).toString(16).toUpperCase();
+    const code = p.plan + '-' + p.months + 'M-' + hex.slice(-8);
+    return {
+      success: true, message: 'demo', data: {
+        code: code,
+        wa_url: t.contact_wa ? ('https://wa.me/' + t.contact_wa + '?text=' + encodeURIComponent('Kode aktivasi (demo): ' + code)) : '',
+        tenant: { slug: t.slug, school_name: t.school_name, contact_wa: t.contact_wa || '' },
+        plan: p.plan, plan_name: p.plan, months: parseInt(p.months, 10),
+        amount_hint: ((MOCK_PLANS.find(function (x) { return x.id === p.plan; }) || {}).price_num || 0) * parseInt(p.months, 10),
+        note: 'Kode sekali pakai — hangus setelah aktivasi berhasil.'
+      }
+    };
+  },
+  saDirectActivate: function (p) {
+    const db = mockDb();
+    const t = mockFindTenant(db, p.slug);
+    if (!t) return { success: false, message: 'Sekolah tidak ditemukan (demo).' };
+    const today = new Date().toISOString().slice(0, 10);
+    const base = (t.plan_ends_at && t.plan_ends_at >= today) ? t.plan_ends_at : today;
+    const d = new Date(base); d.setDate(d.getDate() + 30 * parseInt(p.months, 10));
+    t.plan = p.plan; t.plan_ends_at = d.toISOString().slice(0, 10); t.status = 'ACTIVE';
+    db.codes.push({ code: 'DIRECT-DEMO' + Date.now(), tenant_slug: t.slug, plan: p.plan, months: parseInt(p.months, 10), activated_until: t.plan_ends_at, used_at: new Date().toISOString() });
+    const pend = db.invoices.find(function (i) { return i.tenant_slug === t.slug && i.status === 'PENDING'; });
+    if (pend) { pend.status = 'PAID'; pend.paid_at = today; }
+    mockSave(db);
+    return { success: true, message: 'Aktivasi langsung (demo): ' + t.school_name + ' aktif hingga ' + t.plan_ends_at + '.' };
+  },
+  saListActivationCodes: function () {
+    return { success: true, message: 'demo', data: { codes: mockDb().codes.slice().reverse() } };
+  },
+  saGetHealth: function () {
+    const tenants = mockTenantViews();
+    const invoices = mockDb().invoices;
+    return {
+      success: true, message: 'demo', data: {
+        checks: [
+          { ok: true, label: 'Login superadmin: terpasang (demo)' },
+          { ok: true, label: 'CODE_SECRET: sudah diganti (demo)' },
+          { ok: false, label: 'OWNER_WA: 6281234567890 (masih contoh — demo)' },
+          { ok: false, label: 'Rekening bank: BCA 1234567890 (masih contoh — demo)' },
+          { ok: true, label: 'MASTER_API_KEY: kosong — panel ini tidak terpengaruh (demo)' }
+        ],
+        counts: {
+          tenants: tenants.length,
+          active: tenants.filter(function (t) { return t.state === 'ACTIVE'; }).length,
+          trial: tenants.filter(function (t) { return t.state === 'TRIAL'; }).length,
+          expired: tenants.filter(function (t) { return t.state === 'EXPIRED'; }).length,
+          suspended: tenants.filter(function (t) { return t.state === 'SUSPENDED'; }).length,
+          invoices: invoices.length,
+          invoices_pending: invoices.filter(function (i) { return i.status === 'PENDING'; }).length,
+          invoices_paid: invoices.filter(function (i) { return i.status === 'PAID'; }).length,
+          codes_used: mockDb().codes.length
+        },
+        version: '3.0.0-demo',
+        today: new Date().toISOString().slice(0, 10)
+      }
+    };
+  }
+};
+
+/* ---------------- Init ---------------- */
+(function init() {
+  $('year').textContent = new Date().getFullYear();
+  if (!CONFIG.API_URL) $('demo-hint').hidden = false;
+  populateMonths();
+  ['login-user', 'login-pass'].forEach(id => {
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  });
+  $('modal-ov').addEventListener('click', e => { if (e.target === $('modal-ov')) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  state.token = sessionStorage.getItem(TOKEN_KEY) || '';
+  if (state.token) {
+    (async function () {
+      try {
+        const r = await api('getSessionInfo', {});
+        if (r.success && r.data && r.data.role === 'SUPERADMIN') {
+          enterPanel();
+          await loadAll();
+          return;
+        }
+      } catch (_) {}
+      forceLogout();
+    })();
+  }
+})();
+</script>
+</body>
+</html>
