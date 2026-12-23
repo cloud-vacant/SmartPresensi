@@ -9,11 +9,12 @@
  *
  * Aksi SaaS portal (listTenants, setTenantStatus, extendTenantTrial) memakai
  * MASTER_API_KEY (lihat APP_CONFIG.SAAS), bukan sesi login.
+ * Fase 5: aksi panel superadmin (superAdminLogin + sa*) memakai SESI peran
+ * SUPERADMIN (lihat SuperAdmin.js) — bukan MASTER_API_KEY.
  *
  * Sesi Fase 3 menyertakan identitas tenant — router memakainya untuk mengarahkan
  * request ke spreadsheet sekolah yang benar (sumber kebenaran: SESI, bukan input klien).
  */
-
 const ACTION_PERMISSIONS = {
   // Aksi publik
   getBootstrapData: { roles: null },
@@ -21,18 +22,29 @@ const ACTION_PERMISSIONS = {
   getPortalInfo: { roles: null },
   checkSlugAvailability: { roles: null },
   createTenant: { roles: null },
-
   // --- Fase 4: Billing, Tagihan & Aktivasi (publik; slug tenant divalidasi
   //     di dalam fungsi Fase4.js — registry & tagihan hidup di MASTER) ---
   getBillingInfo: { roles: null },
   createInvoice: { roles: null },
   activateWithCode: { roles: null },
-
   // Aksi portal SaaS — dilindungi MASTER_API_KEY (bukan sesi)
   listTenants: { roles: null, masterKey: true },
   setTenantStatus: { roles: null, masterKey: true },
   extendTenantTrial: { roles: null, masterKey: true },
-
+  // --- Fase 5: Panel SuperAdmin (superadmin.html → SuperAdmin.js) ---
+  // Login publik → sesi peran SUPERADMIN; aksi sa* khusus SUPERADMIN
+  // (token user sekolah biasa otomatis ditolak router).
+  superAdminLogin: { roles: null },
+  saGetDashboard: { roles: ['SUPERADMIN'] },
+  saListTenants: { roles: ['SUPERADMIN'] },
+  saSaveTenantStatus: { roles: ['SUPERADMIN'] },
+  saExtendTrial: { roles: ['SUPERADMIN'] },
+  saListInvoices: { roles: ['SUPERADMIN'] },
+  saSetInvoiceStatus: { roles: ['SUPERADMIN'] },
+  saGenerateActivationCode: { roles: ['SUPERADMIN'] },
+  saDirectActivate: { roles: ['SUPERADMIN'] },
+  saListActivationCodes: { roles: ['SUPERADMIN'] },
+  saGetHealth: { roles: ['SUPERADMIN'] },
   // Aksi untuk semua pengguna yang sudah login (ADMIN / WALI_KELAS / GURU)
   logout: { roles: [] },
   getSessionInfo: { roles: [] },
@@ -46,13 +58,10 @@ const ACTION_PERMISSIONS = {
   getMonthlyReport: { roles: [] },
   searchStudents: { roles: [] },
   getClasses: { roles: [] },
-
   // Verifikasi izin: hanya Admin & Wali Kelas
   reviewLeaveRequest: { roles: ['ADMIN', 'WALI_KELAS'] },
-
   // Master data siswa: Admin & Wali Kelas (untuk kartu QR / koreksi)
   getStudents: { roles: ['ADMIN', 'WALI_KELAS'] },
-
   // CRUD siswa / akun / kelas / pengaturan: khusus Admin
   saveStudent: { roles: ['ADMIN'] },
   deleteStudent: { roles: ['ADMIN'] },
@@ -65,17 +74,16 @@ const ACTION_PERMISSIONS = {
   getAllSettings: { roles: ['ADMIN'] },
   saveSettings: { roles: ['ADMIN'] },
   getAutoWaStatus: { roles: ['ADMIN'] },
-
   // Koreksi presensi: Admin & Wali Kelas (wali dibatasi kelasnya sendiri)
   getAttendanceLogs: { roles: ['ADMIN', 'WALI_KELAS'] },
   updateAttendanceLog: { roles: ['ADMIN', 'WALI_KELAS'] },
   deleteAttendanceLog: { roles: ['ADMIN', 'WALI_KELAS'] }
 };
-
 /**
  * Membuat sesi baru setelah login berhasil.
  * @param {Object} user - { user_id, username, full_name, role, assigned_class }
- * @param {Object} [tenant] - { tenant_id, slug } opsional (legacy: null/undefined)
+ * @param {Object} [tenant] - { tenant_id, slug } opsional (legacy: null/undefined;
+ *        sesi SUPERADMIN dibuat dengan tenant null — tanpa konteks sekolah)
  * @returns {{ token: string, session: Object }}
  */
 function createSession_(user, tenant) {
@@ -95,7 +103,6 @@ function createSession_(user, tenant) {
   cache.put('SESS_' + token, JSON.stringify(sessionPayload), APP_CONFIG.SESSION_TTL_SECONDS);
   return { token: token, session: sessionPayload };
 }
-
 /**
  * Memvalidasi token sesi. Sliding expiry: sesi valid diperpanjang otomatis.
  * @param {string} token
@@ -116,14 +123,12 @@ function validateSession_(token) {
     return null;
   }
 }
-
 /**
  * Menghapus sesi (logout).
  */
 function invalidateSession_(token) {
   if (token) CacheService.getScriptCache().remove('SESS_' + String(token));
 }
-
 /**
  * Gerbang aksi portal SaaS: cocokkan MASTER_API_KEY.
  * MASTER_API_KEY kosong (default) berarti SEMUA aksi portal ditolak —
@@ -140,7 +145,6 @@ function requireMasterKey_(payload) {
   }
   return { ok: true };
 }
-
 /**
  * Pembatasan scope kelas:
  * - WALI_KELAS selalu dipaksa ke kelasnya sendiri (assigned_class)
@@ -153,11 +157,10 @@ function enforceClassScope_(session, requestedClassId) {
   }
   return String(requestedClassId || '');
 }
-
 /**
  * Nama tampilan peran untuk UI.
  */
 function roleLabel_(role) {
-  const map = { ADMIN: 'Admin', WALI_KELAS: 'Wali Kelas', GURU: 'Guru' };
+  const map = { ADMIN: 'Admin', WALI_KELAS: 'Wali Kelas', GURU: 'Guru', SUPERADMIN: 'Super Admin' };
   return map[String(role || '').toUpperCase()] || String(role || '-');
 }
