@@ -21,7 +21,7 @@
   [hidden] { display: none !important; }
   html { scroll-behavior: smooth; }
   body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-  .wrap { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 20px; }
+  .wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px; }
 
   .topnav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
   .topnav .wrap { display: flex; align-items: center; gap: 16px; min-height: 64px; }
@@ -44,9 +44,19 @@
   .btn:disabled { opacity: .55; cursor: not-allowed; }
 
   .block { padding: 36px 0; }
+  .main-block { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 150px); }
   .sec-head { text-align: center; margin-bottom: 24px; }
   .sec-head h1 { font-size: 26px; margin-bottom: 6px; }
   .sec-head p { color: var(--muted); font-size: 15px; }
+  .step-chip { display: inline-block; background: #f0fdfa; border: 1px solid #99f6e4; color: var(--brand-dark); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+
+  .pay-trust { margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--border); }
+  .pm-badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .pm-badge { border: 1.5px solid var(--border); background: #fff; color: var(--muted); border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+  .secure-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .secure-note svg { width: 14px; height: 14px; color: var(--ok); flex: none; }
+  .alt-cta { margin-top: 16px; font-size: 14px; color: var(--muted); text-align: center; }
+  .alt-cta a { color: var(--brand); font-weight: 700; }
 
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 26px; }
 
@@ -106,6 +116,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   @media (max-width: 700px) {
+    #load-btn, #create-btn { width: 100%; }
     .plan-grid, .method-grid { grid-template-columns: 1fr; }
     .navlinks a.hide-mobile { display: none; }
     .amount-box { flex-direction: column; align-items: flex-start; }
@@ -125,27 +136,43 @@
   </div>
 </nav>
 
-<div class="block">
+<div class="block main-block">
   <div class="wrap">
 
     <!-- ======== TAHAP 1: identitas sekolah ======== -->
     <div id="stage-slug" class="card">
       <div class="sec-head" style="margin-bottom:8px;">
+        <span class="step-chip">Langkah 1 dari 3</span>
         <h1>Pembayaran &amp; Langganan Paket</h1>
-        <p>Masukkan alamat portal sekolah Anda untuk melanjutkan pembayaran atau perpanjangan.</p>
+        <p>Masukkan slug portal sekolah Anda untuk melanjutkan pembayaran atau perpanjangan.</p>
       </div>
-      <label for="f-slug">Alamat Portal (slug) Sekolah</label>
-      <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" />
-      <div class="hint">Slug adalah nama alamat portal Anda, contoh: <b>vacant.web.id/app.html?t=sma5bdg</b> → slug-nya <b>sma5bdg</b>.</div>
-      <div class="err-box" id="err-slug"></div>
-      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary" id="load-btn" onclick="loadBilling()">Lanjut →</button>
-        <a class="btn btn-outline" href="./">Belum punya portal? Daftar gratis</a>
+      <form onsubmit="event.preventDefault(); loadBilling();">
+        <label for="f-slug">Slug Portal Sekolah</label>
+        <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" autofocus />
+        <div class="hint">Slug adalah bagian akhir alamat portal Anda — contoh: <b>sma5bdg</b>.</div>
+        <div class="err-box" id="err-slug"></div>
+        <div style="margin-top:18px;">
+          <button class="btn btn-primary" id="load-btn" type="submit">Lanjut →</button>
+        </div>
+      </form>
+      <p class="alt-cta">Belum punya portal? <a href="./">Daftar gratis di sini</a></p>
+      <div class="pay-trust">
+        <div class="pm-badges" aria-label="Metode pembayaran yang didukung">
+          <span class="pm-badge">QRIS</span>
+          <span class="pm-badge">Virtual Account</span>
+          <span class="pm-badge">GoPay • OVO • DANA</span>
+          <span class="pm-badge">Transfer Bank</span>
+        </div>
+        <p class="secure-note"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Transaksi online diproses gateway resmi Midtrans — koneksi terenkripsi (HTTPS).</p>
       </div>
     </div>
 
     <!-- ======== TAHAP 2: pilih paket ======== -->
     <div id="stage-pick" class="card" hidden>
+      <div class="sec-head" style="margin-bottom:8px;">
+        <span class="step-chip">Langkah 2 dari 3</span>
+        <h1 style="font-size:22px;">Pilih Paket &amp; Metode</h1>
+      </div>
       <div id="sub-banner" hidden></div>
 
       <label>Pilih Paket</label>
@@ -170,6 +197,7 @@
     <!-- ======== TAHAP 3: instruksi pembayaran ======== -->
     <div id="stage-invoice" hidden>
       <div class="invoice-card">
+        <div class="step-chip" style="background:#fff;">Langkah 3 dari 3 — Selesaikan Pembayaran</div>
         <div style="font-weight:800;font-size:13px;color:var(--ok);letter-spacing:.5px;">✓ TAGIHAN DIBUAT</div>
         <h2 id="inv-id" style="font-size:22px;margin-top:2px;">—</h2>
         <p id="inv-sub" style="color:var(--muted);font-size:14.5px;">—</p>
@@ -179,7 +207,7 @@
             <div class="amt" id="inv-amount">—</div>
             <div class="sub" id="amt-sub">Transfer <b>tepat</b> sampai 3 digit terakhir — itu kode unik tagihan Anda.</div>
           </div>
-          <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="copyText(document.getElementById('inv-amount').textContent, 'Nominal disalin.')">📋 Salin</button>
+          <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="copyText(document.getElementById('inv-amount').textContent, 'Nominal disalin.')">Salin Nominal</button>
         </div>
 
         <div style="font-weight:800;font-size:14px;" id="bank-label">Transfer ke salah satu rekening:</div>
@@ -192,11 +220,11 @@
           <li>Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</li>
         </ol>
 
-        <div class="ok-box" id="gw-note" hidden>💳 <b>Pembayaran online aktif.</b> Klik <b>Bayar Online Sekarang</b> di bawah, lalu pilih metode (QRIS / Virtual Account / e-wallet) di halaman pembayaran. Setelah berhasil, tagihan otomatis <b>LUNAS</b> dan paket <b>aktif otomatis</b> — tanpa konfirmasi WA. Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</div>
+        <div class="ok-box" id="gw-note" hidden><b>Pembayaran online aktif.</b> Klik <b>Bayar Online Sekarang</b> di bawah, lalu pilih metode (QRIS / Virtual Account / e-wallet) di halaman pembayaran. Setelah berhasil, tagihan otomatis <b>LUNAS</b> dan paket <b>aktif otomatis</b> — tanpa konfirmasi WA. Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</div>
 
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-          <a class="btn btn-primary" id="gw-btn" target="_blank" rel="noopener" href="#" hidden>💳 Bayar Online Sekarang</a>
-          <a class="btn btn-primary" id="wa-btn" target="_blank" rel="noopener" href="#">💬 Konfirmasi via WhatsApp</a>
+          <a class="btn btn-primary" id="gw-btn" target="_blank" rel="noopener" href="#" hidden>Bayar Online Sekarang</a>
+          <a class="btn btn-primary" id="wa-btn" target="_blank" rel="noopener" href="#">Konfirmasi via WhatsApp</a>
           <a class="btn btn-outline" id="tagihan-btn" href="#">Lihat Tagihan</a>
         </div>
       </div>
@@ -207,6 +235,7 @@
 
 <footer class="block" style="padding-bottom:26px;">
   <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+    <p style="margin-bottom:6px;">Butuh bantuan? Hubungi penyedia layanan Anda, atau pantau <a href="tagihan.html" style="color:var(--brand);font-weight:700;">status tagihan</a> Anda.</p>
     <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
   </div>
 </footer>
@@ -585,7 +614,7 @@ function renderInvoice(d) {
   const q = new URLSearchParams(location.search);
   const preSlug = (q.get('t') || localStorage.getItem('pp_tenant') || '').trim().toLowerCase();
   if (preSlug) $('f-slug').value = preSlug;
-  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') loadBilling(); });
+  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadBilling(); } });
   if (preSlug) loadBilling();
 })();
 </script>
