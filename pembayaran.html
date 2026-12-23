@@ -174,20 +174,22 @@
         <div class="amount-box">
           <div>
             <div class="amt" id="inv-amount">—</div>
-            <div class="sub">Transfer <b>tepat</b> sampai 3 digit terakhir — itu kode unik tagihan Anda.</div>
+            <div class="sub" id="amt-sub">Transfer <b>tepat</b> sampai 3 digit terakhir — itu kode unik tagihan Anda.</div>
           </div>
           <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="copyText(document.getElementById('inv-amount').textContent, 'Nominal disalin.')">📋 Salin</button>
         </div>
 
-        <div style="font-weight:800;font-size:14px;">Transfer ke salah satu rekening:</div>
+        <div style="font-weight:800;font-size:14px;" id="bank-label">Transfer ke salah satu rekening:</div>
         <div id="bank-list"></div>
 
-        <ol class="steps-ol">
+        <ol class="steps-ol" id="transfer-steps">
           <li>Transfer <b>sesuai nominal di atas</b> (termasuk kode unik 3 digit terakhir).</li>
           <li>Klik tombol <b>Konfirmasi via WhatsApp</b> di bawah — pesan sudah terisi otomatis.</li>
           <li>Pembayaran diverifikasi penyedia (maks. 1×24 jam), atau minta <b>kode aktivasi</b> agar bisa aktif seketika lewat halaman <a href="aktivasi.html" style="color:var(--brand);font-weight:700;">Aktivasi</a>.</li>
           <li>Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</li>
         </ol>
+
+        <div class="ok-box" id="gw-note" hidden>💳 <b>Pembayaran online aktif.</b> Klik <b>Bayar Online Sekarang</b> di bawah, lalu pilih metode (QRIS / Virtual Account / e-wallet) di halaman pembayaran. Setelah berhasil, tagihan otomatis <b>LUNAS</b> dan paket <b>aktif otomatis</b> — tanpa konfirmasi WA. Pantau statusnya di halaman <a href="tagihan.html" style="color:var(--brand);font-weight:700;">Tagihan</a>.</div>
 
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
           <a class="btn btn-primary" id="gw-btn" target="_blank" rel="noopener" href="#" hidden>💳 Bayar Online Sekarang</a>
@@ -263,7 +265,7 @@ const MOCK_API = {
           subscription: { slug: p.tenant, school_name: t.school_name, plan: act.plan, status: 'ACTIVE', state: 'ACTIVE', days_left: days, ends_at: act.ends_at, plan_ends_at: act.ends_at, trial_ends_at: t.trial_ends_at || '' },
           invoices: demoInvoices().filter(i => String(i.tenant_slug || '').toLowerCase() === String(p.tenant).toLowerCase()),
           plans: CONFIG.PLANS,
-          payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {} }
+          payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {}, gateway_enabled: false, gateway_mode: '' }
         }
       };
     }
@@ -273,7 +275,7 @@ const MOCK_API = {
         subscription: { slug: p.tenant, school_name: t.school_name, plan: 'TRIAL', status: 'TRIAL', state: days >= 0 ? 'TRIAL' : 'EXPIRED', days_left: days, ends_at: t.trial_ends_at, plan_ends_at: '', trial_ends_at: t.trial_ends_at },
         invoices: demoInvoices().filter(i => String(i.tenant_slug || '').toLowerCase() === String(p.tenant).toLowerCase()),
         plans: CONFIG.PLANS,
-        payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {} }
+        payment_info: { owner_wa: '6281234567890', owner_name: 'Penyedia PresensiPintar (demo)', bank_accounts: [{ bank: 'BCA', number: '1234567890', name: 'Nama Pemilik Rekening (demo)' }], gateway_links: {}, gateway_enabled: false, gateway_mode: '' }
       }
     };
   },
@@ -380,6 +382,18 @@ async function loadBilling() {
 /* ---------------- Tahap 2: pilih paket ---------------- */
 function plans() { return (state.billing && state.billing.plans || CONFIG.PLANS).filter(p => p.id !== 'TRIAL'); }
 
+/* Fase 6: gateway online aktif? (payment_info.gateway_enabled dari backend) */
+function gwEnabled() {
+  return !!(state.billing && state.billing.payment_info && state.billing.payment_info.gateway_enabled);
+}
+function gwLinkFor(planId) {
+  const pinfo = (state.billing && state.billing.payment_info) || {};
+  return String((pinfo.gateway_links || {})[planId] || '').trim();
+}
+function gwAvailableFor(planId) {
+  return gwEnabled() || !!gwLinkFor(planId);
+}
+
 function renderPicking() {
   // banner status langganan saat ini
   const sub = state.billing.subscription;
@@ -416,18 +430,22 @@ function renderPicking() {
   $('cycle-chips').innerHTML = CONFIG.CYCLES.map(c =>
     `<button type="button" class="chip${c === 1 ? ' sel' : ''}" onclick="pickCycle(${c})">${c} bulan</button>`).join('');
 
-  // metode
-  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
-  const hasGw = !!(gateway[state.plan] || '').trim();
+  // metode — Fase 6: bila gateway Midtrans aktif di backend, pilihan online
+  // menyala otomatis (tanpa perlu link statis per paket).
   state.method = 'TRANSFER';
+  const gwOn = gwEnabled();
+  const hasGw = gwOn || !!gwLinkFor(state.plan);
+  const gwDesc = gwOn
+    ? 'Bayar online via QRIS / Virtual Account / e-wallet — lunas & aktivasi OTOMATIS.'
+    : (hasGw ? 'Bayar via payment page (Midtrans/Xendit) — QRIS, VA, e-wallet.' : 'Belum tersedia — hubungi penyedia untuk mengaktifkan.');
   $('method-grid').innerHTML = `
     <div class="method-pick sel" id="m-transfer" onclick="pickMethod('TRANSFER')">
       <div class="t">🏦 Transfer Manual</div>
       <div class="d">Transfer ke rekening bank + konfirmasi WA. Aktivasi 1×24 jam.</div>
     </div>
     <div class="method-pick${hasGw ? '' : ' off'}" id="m-gateway" onclick="pickMethod('GATEWAY')">
-      <div class="t">💳 Link Pembayaran</div>
-      <div class="d">${hasGw ? 'Bayar via payment page (Midtrans/Xendit) — QRIS, VA, e-wallet.' : 'Belum tersedia — hubungi penyedia untuk mengaktifkan.'}</div>
+      <div class="t">💳 Pembayaran Online</div>
+      <div class="d">${gwDesc}</div>
     </div>`;
 
   renderSummary();
@@ -438,8 +456,7 @@ function pickPlan(id) {
   document.querySelectorAll('.plan-pick').forEach(el => el.classList.remove('sel'));
   const idx = plans().map(p => p.id).indexOf(id);
   if (idx >= 0) document.querySelectorAll('.plan-pick')[idx].classList.add('sel');
-  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
-  if (state.method === 'GATEWAY' && !(gateway[id] || '').trim()) pickMethod('TRANSFER');
+  if (state.method === 'GATEWAY' && !gwAvailableFor(id)) pickMethod('TRANSFER');
   renderSummary();
 }
 function pickCycle(c) {
@@ -449,8 +466,7 @@ function pickCycle(c) {
   renderSummary();
 }
 function pickMethod(m) {
-  const gateway = (state.billing.payment_info && state.billing.payment_info.gateway_links) || {};
-  if (m === 'GATEWAY' && !(gateway[state.plan] || '').trim()) return;
+  if (m === 'GATEWAY' && !gwAvailableFor(state.plan)) return;
   state.method = m;
   $('m-transfer').classList.toggle('sel', m === 'TRANSFER');
   $('m-gateway').classList.toggle('sel', m === 'GATEWAY');
@@ -465,11 +481,11 @@ function renderSummary() {
     ['Durasi', state.cycles + ' bulan'],
     ['Harga paket', esc(p.price) + ' × ' + state.cycles + ' = ' + rp(base)],
     ['Kode unik', 'Rp 1xx — 3 digit terakhir ditetapkan saat tagihan dibuat (untuk pencocokan transfer)'],
-    ['Metode', state.method === 'TRANSFER' ? 'Transfer Manual' : 'Link Pembayaran']
+    ['Metode', state.method === 'TRANSFER' ? 'Transfer Manual' : 'Pembayaran Online — aktivasi otomatis']
   ];
   $('summary-box').innerHTML =
     rows.map(r => `<div class="row"><span style="color:var(--muted);">${r[0]}</span><span style="text-align:right;">${r[1]}</span></div>`).join('') +
-    `<div class="row total"><span>Total transfer</span><span>± ${rp(base + 100)} – ${rp(base + 999)}</span></div>`;
+    `<div class="row total"><span>Total dibayar</span><span>± ${rp(base + 100)} – ${rp(base + 999)}</span></div>`;
 }
 
 /* ---------------- Tahap 3: buat tagihan ---------------- */
@@ -520,12 +536,35 @@ function renderInvoice(d) {
   if (wa === '#') $('wa-btn').style.display = 'none';
 
   // Tautan pembayaran online (gateway) bila disediakan backend
-  const gw = $('gw-btn');
+  const gwBtn = $('gw-btn');
   const gwUrl = String(d.gateway_url || '').trim();
-  if (gwUrl) { gw.hidden = false; gw.href = gwUrl; } else { gw.hidden = true; }
+  if (gwUrl) { gwBtn.hidden = false; gwBtn.href = gwUrl; } else { gwBtn.hidden = true; }
 
   const tg = $('tagihan-btn');
   tg.href = 'tagihan.html?t=' + encodeURIComponent(state.slug);
+
+  // Fase 6: metode online → sembunyikan instruksi transfer, tampilkan panduan
+  // gateway, dan buka halaman pembayaran Snap otomatis (delay 400 ms agar
+  // tombol fallback sempat tampil bila popup diblokir browser).
+  const isGw = String(inv.method || '').toUpperCase() === 'GATEWAY';
+  const gwNote = $('gw-note');
+  if (gwNote) gwNote.hidden = !isGw;
+  const bankLabel = $('bank-label');
+  if (bankLabel) bankLabel.style.display = isGw ? 'none' : '';
+  const bankListEl = $('bank-list');
+  if (bankListEl) bankListEl.style.display = isGw ? 'none' : '';
+  const stepsEl = $('transfer-steps');
+  if (stepsEl) stepsEl.style.display = isGw ? 'none' : '';
+  const amtSub = $('amt-sub');
+  if (amtSub) amtSub.innerHTML = isGw
+    ? 'Nominal tagihan Anda — selesaikan pembayaran online <b>tepat sesuai jumlah ini</b>.'
+    : 'Transfer <b>tepat</b> sampai 3 digit terakhir — itu kode unik tagihan Anda.';
+  if (isGw && gwUrl && d.gateway_auto) {
+    toast('Halaman pembayaran dibuka di tab baru — selesaikan pembayaran di sana.', 'ok');
+    setTimeout(function () {
+      try { window.open(gwUrl, '_blank', 'noopener'); } catch (_) { /* popup diblokir — gunakan tombol */ }
+    }, 400);
+  }
 }
 
 /* ---------------- Init ---------------- */
