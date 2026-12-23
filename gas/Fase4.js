@@ -436,9 +436,9 @@ function createInvoice_(payload) {
       if (!gwUrl) throw new Error('gateway tidak mengembalikan redirect_url');
       notes = 'GATEWAY midtrans mode=' + gw.mode + ' token=' + String(snap.token || '').substring(0, 36);
     } catch (err) {
-      return apiResponse(false, 'Gagal membuat tautan pembayaran online (' +
+      return apiResponse(false, 'Gagal membuat tautan pembayaran online — ' +
         (err && err.message ? err.message : String(err)) +
-        '). Coba lagi beberapa saat atau gunakan Transfer Manual.', null, 'GATEWAY_ERROR');
+        '. Gunakan Transfer Manual dulu, lalu perbaiki kunci Midtrans (editor: testGatewaySetup()) dan coba lagi.', null, 'GATEWAY_ERROR');
     }
   } else if (method === 'GATEWAY') {
     gwUrl = String((BILLING_CONFIG.GATEWAY_LINKS || {})[plan.id] || '').trim();
