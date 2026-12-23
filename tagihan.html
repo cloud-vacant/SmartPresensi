@@ -41,6 +41,7 @@
   .btn:disabled { opacity: .55; cursor: not-allowed; }
 
   .block { padding: 36px 0; }
+  .main-block { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 150px); }
   .sec-head { text-align: center; margin-bottom: 24px; }
   .sec-head h1 { font-size: 26px; margin-bottom: 6px; }
   .sec-head p { color: var(--muted); font-size: 15px; }
@@ -88,7 +89,8 @@
   .st.DEFAULT { background: #f1f5f9; color: #475569; }
 
   .empty-state { text-align: center; padding: 30px 16px; color: var(--muted); }
-  .empty-state .big { font-size: 40px; margin-bottom: 6px; }
+  .empty-state .big { margin-bottom: 6px; }
+  .empty-state .big svg { width: 40px; height: 40px; color: var(--muted); }
 
   .toast-wrap { position: fixed; right: 16px; bottom: 16px; z-index: 99; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
   .toast { background: #0f172a; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow-md); }
@@ -101,6 +103,7 @@
   @media (max-width: 640px) {
     .navlinks a.hide-mobile { display: none; }
     .sub-icon { display: none; }
+    #load-btn { width: 100%; }
   }
 </style>
 </head>
@@ -117,23 +120,25 @@
   </div>
 </nav>
 
-<div class="block">
+<div class="block main-block">
   <div class="wrap">
 
     <!-- ======== TAHAP 1: identitas sekolah ======== -->
     <div id="stage-slug" class="card">
       <div class="sec-head" style="margin-bottom:8px;">
         <h1>Tagihan &amp; Status Langganan</h1>
-        <p>Masukkan alamat portal sekolah Anda untuk melihat paket, masa aktif, dan riwayat tagihan.</p>
+        <p>Masukkan slug portal sekolah Anda untuk melihat paket, masa aktif, dan riwayat tagihan.</p>
       </div>
-      <label for="f-slug">Alamat Portal (slug) Sekolah</label>
-      <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" />
-      <div class="hint">Slug adalah nama alamat portal Anda, contoh: <b>vacant.web.id/app.html?t=sma5bdg</b> → slug-nya <b>sma5bdg</b>.</div>
-      <div class="err-box" id="err-slug"></div>
-      <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary" id="load-btn" onclick="loadBilling()">Lihat Tagihan →</button>
-        <a class="btn btn-outline" href="pembayaran.html">Buat / Bayar Tagihan</a>
-      </div>
+      <form onsubmit="event.preventDefault(); loadBilling();">
+        <label for="f-slug">Slug Portal Sekolah</label>
+        <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" autofocus />
+        <div class="hint">Slug adalah bagian akhir alamat portal Anda — contoh: <b>sma5bdg</b>.</div>
+        <div class="err-box" id="err-slug"></div>
+        <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="load-btn" type="submit">Lihat Tagihan →</button>
+          <a class="btn btn-outline" href="pembayaran.html">Buat / Bayar Tagihan</a>
+        </div>
+      </form>
     </div>
 
     <!-- ======== TAHAP 2: status + daftar tagihan ======== -->
@@ -141,15 +146,15 @@
 
       <div class="card" style="margin-bottom:18px;">
         <div class="sub-card">
-          <div class="sub-icon">🏫</div>
+          <div class="sub-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;color:var(--brand-dark);"><path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.382a1 1 0 0 1 .553-.894L6 10"/><path d="M18 5h4v5h-4"/><path d="M4 5h4v5H4z"/><path d="M8 5h8v5H8z"/><path d="M6 10h12"/></svg></div>
           <div class="sub-main">
             <h2 id="sub-school">—</h2>
             <div class="slugline">Portal: <b id="sub-slug">—</b></div>
             <span class="badge unknown" id="sub-badge">…</span>
             <div class="fact-grid" id="sub-facts"></div>
             <div class="sub-cta">
-              <a class="btn btn-primary btn-sm" id="cta-pay" href="#">💳 Berlangganan / Perpanjang</a>
-              <a class="btn btn-outline btn-sm" id="cta-act" href="#">🔑 Aktivasi Kode</a>
+              <a class="btn btn-primary btn-sm" id="cta-pay" href="#">Berlangganan / Perpanjang</a>
+              <a class="btn btn-outline btn-sm" id="cta-act" href="#">Aktivasi Kode</a>
               <a class="btn btn-ghost btn-sm" id="cta-app" href="#" target="_blank" rel="noopener">Buka Aplikasi →</a>
             </div>
           </div>
@@ -175,7 +180,7 @@
         </div>
 
         <div id="inv-empty" class="empty-state" hidden>
-          <div class="big">🧾</div>
+          <div class="big" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
           <p><b>Belum ada tagihan.</b></p>
           <p style="font-size:14px;">Anda sedang menggunakan paket uji coba gratis. Buat tagihan pertama untuk berlangganan PRO / Yayasan.</p>
           <div style="margin-top:12px;"><a class="btn btn-primary" id="cta-new-inv-2" href="#">Buat Tagihan Pertama</a></div>
@@ -194,6 +199,7 @@
 
 <footer class="block" style="padding-bottom:26px;">
   <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+    <p style="margin-bottom:6px;">Butuh bantuan? Hubungi penyedia layanan Anda, atau buat tagihan baru lewat <a href="pembayaran.html" style="color:var(--brand);font-weight:700;">halaman Pembayaran</a>.</p>
     <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
   </div>
 </footer>
@@ -399,7 +405,7 @@ function renderInvoices() {
   const q = new URLSearchParams(location.search);
   const preSlug = (q.get('t') || localStorage.getItem('pp_tenant') || '').trim().toLowerCase();
   if (preSlug) $('f-slug').value = preSlug;
-  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') loadBilling(); });
+  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadBilling(); } });
   if (preSlug) loadBilling();
 })();
 </script>
