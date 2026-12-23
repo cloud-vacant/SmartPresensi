@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -39,6 +40,7 @@
   .btn:disabled { opacity: .55; cursor: not-allowed; }
 
   .block { padding: 36px 0; }
+  .main-block { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 150px); }
   .sec-head { text-align: center; margin-bottom: 22px; }
   .sec-head h1 { font-size: 25px; margin-bottom: 6px; }
   .sec-head p { color: var(--muted); font-size: 15px; }
@@ -47,13 +49,14 @@
   label { display: block; font-weight: 700; font-size: 13px; margin: 14px 0 6px; }
   .input { width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; font-family: inherit; background: #fff; color: var(--text); }
   .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
-  .input.code { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; }
+  .input.code { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 1.5px; text-transform: uppercase; }
   .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .err-box { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
   .err-box.show { display: block; }
 
   .success-card { border: 2px solid #a7f3d0; background: #ecfdf5; border-radius: var(--radius); padding: 30px; text-align: center; }
-  .success-card .big { font-size: 44px; }
+  .success-card .big { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: #fff; border: 2px solid #a7f3d0; color: var(--ok); display: flex; align-items: center; justify-content: center; }
+  .success-card .big svg { width: 30px; height: 30px; }
   .success-card h2 { margin: 6px 0 4px; }
   .success-card p { color: #065f46; font-size: 15px; }
 
@@ -67,7 +70,7 @@
 
   .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 6px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (max-width: 640px) { .navlinks a.hide-mobile { display: none; } }
+  @media (max-width: 640px) { .navlinks a.hide-mobile { display: none; } #act-btn { width: 100%; } }
 </style>
 </head>
 <body>
@@ -83,7 +86,7 @@
   </div>
 </nav>
 
-<div class="block">
+<div class="block main-block">
   <div class="wrap">
 
     <!-- Form aktivasi -->
@@ -93,24 +96,26 @@
         <p>Punya kode aktivasi dari penyedia layanan? Aktifkan paket sekolah Anda di sini — tanpa menunggu.</p>
       </div>
 
-      <label for="f-slug">Alamat Portal (slug) Sekolah</label>
-      <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" />
+      <form onsubmit="event.preventDefault(); doActivate();">
+        <label for="f-slug">Slug Portal Sekolah</label>
+        <input class="input" id="f-slug" type="text" maxlength="30" placeholder="misal: sma5bdg" autocomplete="off" autofocus />
 
-      <label for="f-code">Kode Aktivasi</label>
-      <input class="input code" id="f-code" type="text" maxlength="20" placeholder="PRO-3M-1A2B3C4D" autocomplete="off" spellcheck="false" />
-      <div class="hint">Contoh format: <b>PRO-3M-1A2B3C4D</b> — PRO/slug sekolah Anda, 3M = 3 bulan. Kode bersifat khusus per sekolah.</div>
+        <label for="f-code">Kode Aktivasi</label>
+        <input class="input code" id="f-code" type="text" maxlength="20" placeholder="PRO-3M-1A2B3C4D" autocomplete="off" spellcheck="false" />
+        <div class="hint">Format kode: <b>PAKET-DURASI-8KARAKTER</b> — contoh <b>PRO-3M-1A2B3C4D</b> (3M = 3 bulan). Kode berlaku khusus untuk sekolah Anda.</div>
 
-      <div class="err-box" id="err-act"></div>
+        <div class="err-box" id="err-act"></div>
 
-      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-primary" id="act-btn" onclick="doActivate()">Aktifkan Paket</button>
-        <a class="btn btn-outline" href="pembayaran.html">Belum punya kode? Bayar di sini</a>
-      </div>
+        <div style="margin-top:18px;">
+          <button class="btn btn-primary" id="act-btn" type="submit">Aktifkan Paket</button>
+        </div>
+      </form>
+      <p class="alt-cta" style="margin-top:14px;font-size:14px;color:var(--muted);text-align:center;">Belum punya kode? <a href="pembayaran.html" style="color:var(--brand);font-weight:700;">Bayar &amp; dapatkan kode di sini</a></p>
 
       <div class="how-box">
         <b>Bagaimana mendapatkan kode?</b><br />
         1. Selesaikan pembayaran di halaman <a href="pembayaran.html" style="color:var(--brand);font-weight:700;">Pembayaran</a>.<br />
-        2. Penyedia memverifikasi transfer Anda (cek m-banking dengan kode unik 3 digit).<br />
+        2. Pembayaran online diverifikasi otomatis; transfer manual diverifikasi penyedia lewat kode unik 3 digit.<br />
         3. Kode aktivasi dikirim ke WhatsApp sekolah — masukkan di sini, paket langsung aktif.
       </div>
     </div>
@@ -118,7 +123,7 @@
     <!-- Hasil sukses -->
     <div id="stage-success" hidden>
       <div class="success-card">
-        <div class="big">🎉</div>
+        <div class="big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
         <h2 id="s-title">Aktivasi Berhasil!</h2>
         <p id="s-sub">—</p>
         <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
@@ -133,6 +138,7 @@
 
 <footer class="block" style="padding-bottom:26px;">
   <div class="wrap" style="text-align:center;color:var(--muted);font-size:13px;">
+    <p style="margin-bottom:6px;">Kode tidak diterima? Hubungi penyedia layanan Anda, atau cek <a href="tagihan.html" style="color:var(--brand);font-weight:700;">status tagihan</a> Anda.</p>
     <span>© <span id="year"></span> PresensiPintar Cloud — <a href="./" style="color:var(--brand);font-weight:700;">vacant.web.id</a></span>
   </div>
 </footer>
@@ -263,8 +269,8 @@ async function doActivate() {
   const pre = (q.get('t') || localStorage.getItem('pp_tenant') || '').trim().toLowerCase();
   if (pre) $('f-slug').value = pre;
   $('f-code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
-  $('f-code').addEventListener('keydown', e => { if (e.key === 'Enter') doActivate(); });
-  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') $('f-code').focus(); });
+  $('f-code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doActivate(); } });
+  $('f-slug').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('f-code').focus(); } });
 })();
 </script>
 </body>
