@@ -20,13 +20,13 @@ VAD.dashboard = async function (v) {
   const ev = await eventAktifAdmin();
   v.innerHTML = `
     <div class="page-intro"><div><span class="eyebrow">TOURNAMENT OFFICE</span><div class="h-page">Ringkasan operasional<small>${ev ? esc(ev.nama) : 'Belum ada event aktif'} · Pusat kendali penyelenggaraan turnamen.</small></div></div><a class="btn btn-p" href="#/admin/event/baru">${svgIcon('plus', 16)} Buat event</a></div>
-    <div class="stats-grid">
+    <div class="stats-grid bento-stats">
       <div class="stat-card"><span class="stat-label">Pengajuan pemilik</span><strong>${Number(users.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('users', 21)}</span></div>
       <div class="stat-card"><span class="stat-label">Club menunggu</span><strong>${Number(clubs.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('building', 21)}</span></div>
       <div class="stat-card accent"><span class="stat-label">Pendaftaran menunggu</span><strong>${Number(entries.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('clipboard', 21)}</span></div>
     </div>
-    <div class="sec"><div class="sec-h"><h2>Quick actions</h2><span class="note">Akses cepat operasional</span></div>
-      <div class="admin-quick-grid">
+    <div class="sec bento-section"><div class="sec-h"><h2>Quick actions</h2><span class="note">Akses cepat operasional</span></div>
+      <div class="admin-quick-grid bento-actions">
         <a class="quick-link" href="#/admin/event"><span class="quick-icon">${svgIcon('trophy', 20)}</span><span><b>Event & kategori</b><small>Buat event, kategori, lapangan, dan slot.</small></span></a>
         <a class="quick-link" href="#/admin/pendaftaran"><span class="quick-icon">${svgIcon('users', 20)}</span><span><b>Pendaftaran & drawing</b><small>Validasi entry dan jalankan drawing.</small></span></a>
         <a class="quick-link" href="#/admin/jadwal"><span class="quick-icon">${svgIcon('calendar', 20)}</span><span><b>Jadwal pertandingan</b><small>Susun jadwal, lapangan, dan publikasi.</small></span></a>

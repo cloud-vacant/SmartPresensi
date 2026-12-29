@@ -56,7 +56,7 @@ VA.akun = async function (v) {
       ${avaItem((u.nama_panggung || 'A').charAt(0), u.foto_url)}
       <div><h2>${esc(u.nama_panggung)}</h2><p>${esc(u.email.replace(/(.{2}).+(@.+)/, '$1•••$2'))}</p><div class="account-role">${roles}</div></div>
     </section>
-    <div class="sec"><div class="sec-h"><h2>Personal space</h2></div><div class="admin-quick-grid">
+    <div class="sec bento-section"><div class="sec-h"><h2>Personal space</h2></div><div class="admin-quick-grid bento-actions">
       <a class="quick-link" href="#/akun/profil"><span class="quick-icon">${svgIcon('user', 20)}</span><span><b>Data profil</b><small>Nama panggung dan informasi pemain.</small></span></a>
       <a class="quick-link" href="#/akun/notifikasi"><span class="quick-icon">${svgIcon('bell', 20)}</span><span><b>Notifikasi & kanal</b><small>Atur email dan Telegram.</small></span></a>
       <a class="quick-link" href="#/akun/inbox"><span class="quick-icon">${svgIcon('inbox', 20)}</span><span><b>Kotak masuk</b><small>${Number(u.inbox_belum_baca || 0)} pesan belum dibaca.</small></span></a>

@@ -13,12 +13,12 @@ VW.tugas = async function (v) {
   const box = document.getElementById('wsList');
   if (!d.items.length) { box.innerHTML = emptyState('Belum ada pertandingan yang ditugaskan kepada Anda'); return; }
   const live = d.items.filter(m => m.status === 'berlangsung').length;
-  box.innerHTML = `<div class="stats-grid"><div class="stat-card"><span class="stat-label">Total tugas</span><strong>${d.items.length}</strong><span class="stat-icon">${svgIcon('clipboard', 21)}</span></div><div class="stat-card accent"><span class="stat-label">Sedang berlangsung</span><strong>${live}</strong><span class="stat-icon">${svgIcon('tennis', 21)}</span></div><div class="stat-card"><span class="stat-label">Menunggu / lainnya</span><strong>${d.items.length - live}</strong><span class="stat-icon">${svgIcon('calendar', 21)}</span></div></div><div class="sec-h"><h2>Daftar pertandingan</h2><span class="note">Pilih pertandingan untuk input skor</span></div>` + d.items.map(m => `
+  box.innerHTML = `<div class="stats-grid bento-stats"><div class="stat-card"><span class="stat-label">Total tugas</span><strong>${d.items.length}</strong><span class="stat-icon">${svgIcon('clipboard', 21)}</span></div><div class="stat-card accent"><span class="stat-label">Sedang berlangsung</span><strong>${live}</strong><span class="stat-icon">${svgIcon('tennis', 21)}</span></div><div class="stat-card"><span class="stat-label">Menunggu / lainnya</span><strong>${d.items.length - live}</strong><span class="stat-icon">${svgIcon('calendar', 21)}</span></div></div><div class="sec-h bento-list-heading"><h2>Daftar pertandingan</h2><span class="note">Pilih pertandingan untuk input skor</span></div><div class="referee-match-grid">` + d.items.map(m => `
     <a class="match-card ${m.status === 'berlangsung' ? 'live' : ''}" href="#/wasit/skor/${m.match_id}">
       <div class="match-meta"><span class="jam num">${store.fmtJamPendek(m.mulai)}</span><span>${esc(m.lapangan || '—')}</span><span>${esc(m.kategori)} · ${esc(m.babak)}</span>${badgeStatus(m.status)}</div>
       <div class="match-rows"><div class="match-row"><b>${esc(m.pemain_1)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[0] || '')}</span></div><div class="match-row"><b>${esc(m.pemain_2)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[1] || '')}</span></div></div>
       <div class="match-note">${m.status === 'berlangsung' ? 'Pertandingan aktif · Ketuk untuk melanjutkan input skor' : 'Buka lembar skor pertandingan →'}</div>
-    </a>`).join('');
+    </a>`).join('') + `</div>`;
   store.poll.mulai(aktif.event_id, () => VW.tugas(v));
 };
 
