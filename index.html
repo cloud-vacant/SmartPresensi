@@ -3,21 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#047857">
-  <title>Portal Tenis Lapangan</title>
-  <meta name="description" content="Portal event, jadwal, hasil, dan klub tenis lapangan.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23047857'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>T</text></svg>">
+  <meta name="theme-color" content="#12352B">
+  <title>Portal Tenis — Tournament & Club Platform</title>
+  <meta name="description" content="Portal turnamen tenis untuk pemain, penonton, wasit, dan panitia.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2312352B'/><path d='M20 50h60M50 20v60' stroke='%23C8F169' stroke-width='7' stroke-linecap='round'/><circle cx='50' cy='50' r='18' fill='none' stroke='white' stroke-width='5'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="app" class="app-shell">
     <header class="appbar">
-      <a class="brand" href="#/beranda"><span class="brand-logo" aria-hidden="true">T</span><span class="brand-name">Portal Tenis</span></a>
+      <a class="brand" href="#/beranda" aria-label="Portal Tenis, ke beranda">
+        <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor"/><path d="M7 16h18M16 7v18" stroke="#C8F169" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="16" r="5.8" stroke="#fff" stroke-width="1.6"/></svg></span>
+        <span class="brand-copy"><span class="brand-name">PORTAL TENIS</span><small>TOURNAMENT PLATFORM</small></span>
+      </a>
       <nav class="appbar-nav" id="navDesktop" aria-label="Navigasi utama"></nav>
       <div class="appbar-actions" id="appbarActions"></div>
     </header>
 
-    <main id="view" class="view" tabindex="-1"></main>
+    <div class="app-body" id="appBody">
+      <aside class="role-sidebar" id="roleSidebar" aria-label="Navigasi workspace" hidden></aside>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
 
     <nav class="tabbar" id="tabbar" aria-label="Navigasi bawah"></nav>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

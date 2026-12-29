@@ -5,58 +5,48 @@ const VP = {}; // registry view; app.js memanggil VP[route](container, params)
 
 /* ── Beranda ── */
 VP.beranda = async function (v) {
-  v.innerHTML = `<div class="h-page">Portal Tenis Lapangan<small>Jadwal, hasil, dan event tenis — selalu terbaru</small></div>` + skeleton(3);
+  v.innerHTML = `<div class="home-page"><div class="home-hero"><div class="hero-copy"><span class="eyebrow">THE HOME OF LOCAL TENNIS</span><h1>Find your game.<br><em>Own the court.</em></h1><p>Ikuti turnamen, pantau pertandingan, dan temukan komunitas tenis di sekitarmu. Semua aktivitas lapangan dalam satu tempat.</p><div class="hero-actions"><a class="btn btn-g" href="#/event">Jelajahi turnamen ${'<span aria-hidden="true">↗</span>'}</a><a class="btn btn-s" href="#/pemain">Temukan pemain</a></div><div class="hero-metrics"><div class="hero-metric"><b id="hmEvents">—</b><span>Turnamen</span></div><div class="hero-metric"><b id="hmLive">—</b><span>Sedang berjalan</span></div><div class="hero-metric"><b id="hmUpcoming">—</b><span>Akan datang</span></div></div></div><div class="hero-art"><div class="court-graphic"><span class="court-net"></span><span class="court-ball"></span></div><div class="hero-event-card" id="heroEvent"><div class="event-card-top"><span>FEATURED EVENT</span><span>● COURT LIFE</span></div><h3>Setiap pertandingan punya cerita.</h3><p>Temukan event berikutnya dan mulai perjalananmu.</p><a href="#/event">Lihat semua turnamen <span aria-hidden="true">→</span></a></div></div></div><section><div class="sec-h"><h2>Turnamen pilihan</h2><a href="#/event">Semua turnamen →</a></div><div id="homeFeatured">${skeleton(3)}</div></section><section><div class="sec-h"><h2>Jelajahi komunitas</h2></div><div class="admin-quick-grid"><a class="quick-link" href="#/club"><span class="quick-icon">${'<svg class="ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/></svg>'}</span><span><b>Direktori club</b><small>Temukan klub dan komunitas tenis.</small></span></a><a class="quick-link" href="#/pemain"><span class="quick-icon">${'<svg class="ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'}</span><span><b>Direktori pemain</b><small>Kenali pemain dan profil kompetitor.</small></span></a><a class="quick-link" href="#/event"><span class="quick-icon">${'<svg class="ui-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 13v6M8 21h8"/></svg>'}</span><span><b>Kalender turnamen</b><small>Pantau event yang sedang dan akan berlangsung.</small></span></a></div></section></div>`;
   try {
-    const [ev, hasil] = await Promise.all([
-      api('event.list'),
-      api('changes').then(() => null).catch(() => null),
-    ]);
-    store.versiCache._global = 0;
-    const berjalan = ev.items.filter(e => e.status === 'berjalan');
-    const akan = ev.items.filter(e => e.status === 'akan_datang');
+    const ev = await api('event.list');
+    const items = ev.items || [];
+    const berjalan = items.filter(e => e.status === 'berjalan');
+    const akan = items.filter(e => e.status === 'akan_datang');
+    document.getElementById('hmEvents').textContent = items.length;
+    document.getElementById('hmLive').textContent = berjalan.length;
+    document.getElementById('hmUpcoming').textContent = akan.length;
     const hero = berjalan[0] || akan[0];
-    let h = '';
     if (hero) {
-      const badge = hero.status === 'berjalan' ? '<span class="badge go">SEDANG BERJALAN</span>' : '<span class="badge tr">AKAN DATANG</span>';
-      h += `<div class="match-card" style="background:var(--surface)">
-        <div class="match-meta">${badge}<span style="margin:0 auto 0 8px"></span></div>
-        <div style="font-size:16px;font-weight:800;margin:6px 0 2px">${esc(hero.nama)}</div>
-        <div class="match-note">${store.fmtTanggal(hero.mulai_event)} · ${esc(hero.lokasi)}</div>
-        <div class="btn-row">
-          <a class="btn btn-p" href="#/event/${hero.event_id}/jadwal">Lihat Jadwal</a>
-          <a class="btn btn-s" href="#/event/${hero.event_id}">Detail Event</a>
-        </div></div>`;
+      const heroEl = document.getElementById('heroEvent');
+      heroEl.innerHTML = `<div class="event-card-top"><span>${hero.status === 'berjalan' ? 'LIVE TOURNAMENT' : 'UPCOMING EVENT'}</span>${badgeStatus(hero.status === 'berjalan' ? 'berlangsung' : 'terjadwal')}</div><h3>${esc(hero.nama)}</h3><p>${store.fmtTanggal(hero.mulai_event)} · ${esc(hero.lokasi || 'Lokasi menyusul')}</p><a href="#/event/${hero.event_id}">Lihat detail event <span aria-hidden="true">→</span></a>`;
     }
-    if (akan.length > (hero && hero.status === 'akan_datang' ? 1 : 0)) {
-      h += `<div class="sec"><div class="sec-h"><h2>Event Akan Datang</h2></div>`;
-      akan.slice(hero && hero.status === 'akan_datang' ? 1 : 0).forEach(e => {
-        h += `<a class="list-item" href="#/event/${e.event_id}">
-          <span class="ava" aria-hidden="true">🏆</span>
-          <span class="li-body"><b>${esc(e.nama)}</b><span>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi)}</span></span></a>`;
-      });
-      h += `</div>`;
-    }
-    h += `<div class="sec"><div class="sec-h"><h2>Event Selesai</h2></div>` +
-      (ev.items.filter(e => e.status === 'selesai').length
-        ? ev.items.filter(e => e.status === 'selesai').map(e =>
-          `<a class="list-item" href="#/event/${e.event_id}"><span class="ava" aria-hidden="true">📂</span>
-           <span class="li-body"><b>${esc(e.nama)}</b><span>${store.fmtTanggal(e.mulai_event)}</span></span></a>`).join('')
-        : `<div class="empty"><p>Belum ada event selesai</p></div>`) + `</div>`;
-    v.innerHTML = h;
-  } catch (e) { v.innerHTML = emptyState(e.message, 'Coba lagi', '#/beranda'); }
+    const unggulan = [...berjalan, ...akan].slice(0, 3);
+    const selesai = items.filter(e => e.status === 'selesai').slice(0, 1);
+    const pilihan = unggulan.length ? unggulan : selesai;
+    document.getElementById('homeFeatured').innerHTML = pilihan.length ? `<div class="event-grid">${pilihan.map(e => `<a class="event-card" href="#/event/${e.event_id}"><div class="event-card-top"><span class="event-card-icon">${svgTrophyMini()}</span>${badgeStatus(e.status === 'berjalan' ? 'berlangsung' : e.status === 'selesai' ? 'selesai' : 'terjadwal')}</div><h3>${esc(e.nama)}</h3><p>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi || 'Lokasi menyusul')}</p><div class="event-card-foot"><span>${e.jumlah_kategori || 0} kategori</span><span>Detail event →</span></div></a>`).join('')}</div>` : emptyState('Belum ada turnamen yang tersedia. Silakan kembali lagi nanti.');
+  } catch (e) {
+    document.getElementById('homeFeatured').innerHTML = emptyState(e.message, 'Coba lagi', '#/beranda');
+  }
+};
+
+function svgTrophyMini() {
+  return `<svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg>`;
 };
 
 /* ── Daftar event ── */
 VP.event = async function (v) {
-  v.innerHTML = `<div class="h-page">Event</div>` + skeleton(3);
-  const d = await api('event.list');
-  v.innerHTML = d.items.map(e => `
-    <a class="list-item" href="#/event/${e.event_id}">
-      ${avaItem(e.nama[0] || 'E', '')}
-      <span class="li-body"><b>${esc(e.nama)}</b>
-      <span>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi)} · ${e.jumlah_kategori} kategori</span></span>
-      ${e.status === 'berjalan' ? '<span class="badge go">BERJALAN</span>' : e.status === 'selesai' ? '<span class="badge se">SELESAI</span>' : '<span class="badge tr">BUKA</span>'}
-    </a>`).join('') || emptyState('Belum ada event');
+  v.innerHTML = `<div class="page-intro"><div><span class="eyebrow">COMPETE & CONNECT</span><div class="h-page">Jelajahi turnamen<small>Temukan event, kategori, jadwal, dan hasil pertandingan.</small></div></div></div><div id="eventGrid">${skeleton(3)}</div>`;
+  try {
+    const d = await api('event.list');
+    const items = d.items || [];
+    document.getElementById('eventGrid').innerHTML = items.length ? `<div class="event-grid">${items.map(e => `
+      <a class="event-card" href="#/event/${e.event_id}">
+        <div class="event-card-top"><span class="event-card-icon">${svgTrophyMini()}</span>
+          ${badgeStatus(e.status === 'berjalan' ? 'berlangsung' : e.status === 'selesai' ? 'selesai' : e.status === 'dibatalkan' ? 'dibatalkan' : 'terjadwal')}
+        </div>
+        <h3>${esc(e.nama)}</h3><p>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi || 'Lokasi menyusul')}</p>
+        <div class="event-card-foot"><span>${e.jumlah_kategori || 0} kategori</span><span>Buka event →</span></div>
+      </a>`).join('')}</div>` : emptyState('Belum ada event yang dipublikasikan.');
+  } catch (e) { document.getElementById('eventGrid').innerHTML = emptyState(e.message); }
 };
 
 /* ── Detail event ── */
@@ -64,21 +54,21 @@ VP.eventDetail = async function (v, p) {
   v.innerHTML = skeleton(3);
   const d = await api('event.detail', { event_id: p[0] });
   const e = d.event;
-  let h = `<div class="h-page">${esc(e.nama)}<small>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi)}</small></div>
-    <p class="note">${esc(e.deskripsi || '')}</p>
-    <div class="banner info">Pendaftaran: ${store.fmtJam(e.mulai_pendaftaran)} – ${store.fmtJam(e.batas_pendaftaran)}</div>
-    <div class="btn-row">
-      <a class="btn btn-p" href="#/event/${e.event_id}/jadwal">Jadwal</a>
-      <a class="btn btn-s" href="#/event/${e.event_id}/hasil">Hasil</a>
-    </div>
-    <div class="sec"><div class="sec-h"><h2>Kategori (${d.kategori.length})</h2></div>`;
-  if (!d.kategori.length) h += emptyState('Belum ada kategori');
+  const status = e.status === 'berjalan' ? 'berlangsung' : e.status === 'selesai' ? 'selesai' : 'terjadwal';
+  let h = `<div class="event-detail-hero"><div><span class="eyebrow">TOURNAMENT OVERVIEW</span><h1>${esc(e.nama)}</h1><p>${store.fmtTanggal(e.mulai_event)} · ${esc(e.lokasi || 'Lokasi menyusul')}</p><div class="event-detail-actions"><a class="btn btn-g" href="#/event/${e.event_id}/jadwal">Lihat jadwal</a><a class="btn btn-outline-light" href="#/event/${e.event_id}/hasil">Hasil pertandingan</a></div></div><div class="event-detail-mark">${svgTrophyMini()}<span>PLAY<br>YOUR<br>BEST</span>${badgeStatus(status)}</div></div>
+    ${e.deskripsi ? `<p class="note event-description">${esc(e.deskripsi)}</p>` : ''}
+    <div class="event-facts"><div><span>STATUS EVENT</span><b>${esc(e.status.replace('_', ' ').toUpperCase())}</b></div><div><span>PEMBUKAAN PENDAFTARAN</span><b>${store.fmtJam(e.mulai_pendaftaran)}</b></div><div><span>BATAS PENDAFTARAN</span><b>${store.fmtJam(e.batas_pendaftaran)}</b></div><div><span>KATEGORI</span><b>${d.kategori.length}</b></div></div>
+    <div class="sec"><div class="sec-h"><h2>Kategori pertandingan</h2><span class="note">${d.kategori.length} kategori tersedia</span></div>`;
+  if (!d.kategori.length) h += emptyState('Belum ada kategori untuk event ini.');
+  h += `<div class="event-grid">`;
   d.kategori.forEach(k => {
-    h += `<a class="list-item" href="${k.format === 'gugur' ? `#/kategori/${k.kategori_id}/bagan` : `#/kategori/${k.kategori_id}/klasemen`}">
-      ${avaItem(k.nama[0], '')}
-      <span class="li-body"><b>${esc(k.nama)}</b><span>${esc(k.jenis)} · ${esc(k.format === 'gugur' ? 'Sistem gugur' : 'Round robin')} · kuota ${k.terisi}/${k.kuota_peserta}</span></span></a>`;
+    h += `<a class="event-card" href="${k.format === 'gugur' ? `#/kategori/${k.kategori_id}/bagan` : `#/kategori/${k.kategori_id}/klasemen`}">
+      <div class="event-card-top"><span class="event-card-icon">${svgTrophyMini()}</span><span class="badge tr">${k.format === 'gugur' ? 'KNOCKOUT' : 'ROUND ROBIN'}</span></div>
+      <h3>${esc(k.nama)}</h3><p>${esc(k.jenis)} · ${esc(k.format === 'gugur' ? 'Sistem gugur' : 'Round robin')}</p>
+      <div class="event-card-foot"><span>${k.terisi}/${k.kuota_peserta} peserta</span><span>Lihat bagan →</span></div>
+    </a>`;
   });
-  v.innerHTML = h + '</div>';
+  v.innerHTML = h + '</div></div>';
 };
 
 /* ── Jadwal realtime (polling AK-5) ── */

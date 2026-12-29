@@ -11,7 +11,7 @@ async function eventAktifAdmin() {
 
 /* ── Dashboard ── */
 VAD.dashboard = async function (v) {
-  v.innerHTML = `<div class="h-page">Dashboard Admin</div>` + skeleton(2);
+  v.innerHTML = `<div class="page-intro"><div><span class="eyebrow">TOURNAMENT OFFICE</span><div class="h-page">Ringkasan operasional<small>Kelola turnamen, peserta, jadwal, dan aktivitas lapangan dari satu tempat.</small></div></div></div>` + skeleton(3);
   const [users, clubs, entries] = await Promise.all([
     api('admin.user.list', { status_peran: 'pemilik', per_halaman: 1 }),
     api('admin.club.list', { status: 'menunggu', per_halaman: 1 }),
@@ -19,21 +19,27 @@ VAD.dashboard = async function (v) {
   ]);
   const ev = await eventAktifAdmin();
   v.innerHTML = `
-    <div class="h-page">Dashboard Admin<small>${ev ? esc(ev.nama) : 'belum ada event'}</small></div>
-    <div class="match-card"><div class="match-meta"><span class="jam">Antrean pekerjaan</span></div>
-      <div class="match-rows">
-        <a class="match-row" href="#/admin/verifikasi"><b>Pengajuan peran pemilik</b><span class="sc num">${users.total}</span></a>
-        <a class="match-row" href="#/admin/verifikasi"><b>Club menunggu verifikasi</b><span class="sc num">${clubs.total}</span></a>
-        <a class="match-row" href="#/admin/pendaftaran"><b>Pendaftaran menunggu</b><span class="sc num">${entries.total}</span></a>
-      </div></div>
-    <div class="sec">
-      <a class="list-item" href="#/admin/event"><span class="li-body"><b>Event & Kategori</b><span>Buat event, kategori, lapangan, slot</span></span></a>
-      <a class="list-item" href="#/admin/pendaftaran"><span class="li-body"><b>Pendaftaran & Drawing</b><span>Validasi entry, jalankan drawing</span></span></a>
-      <a class="list-item" href="#/admin/jadwal"><span class="li-body"><b>Jadwal</b><span>Otomatis, manual, publikasi</span></span></a>
-      <a class="list-item" href="#/admin/hasil"><span class="li-body"><b>Hasil & Koreksi</b><span>Koreksi skor/status match</span></span></a>
-      <a class="list-item" href="#/admin/notifikasi"><span class="li-body"><b>Notifikasi</b><span>Template, log kirim, WA manual, kirim uji</span></span></a>
-      <a class="list-item" href="#/admin/log"><span class="li-body"><b>Log Audit</b><span>Jejak semua perubahan</span></span></a>
-      <a class="list-item" href="#/admin/backup"><span class="li-body"><b>Backup</b><span>Ekspor manual + status terjadwal</span></span></a>
+    <div class="page-intro"><div><span class="eyebrow">TOURNAMENT OFFICE</span><div class="h-page">Ringkasan operasional<small>${ev ? esc(ev.nama) : 'Belum ada event aktif'} · Pusat kendali penyelenggaraan turnamen.</small></div></div><a class="btn btn-p" href="#/admin/event/baru">${svgIcon('plus', 16)} Buat event</a></div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Pengajuan pemilik</span><strong>${Number(users.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('users', 21)}</span></div>
+      <div class="stat-card"><span class="stat-label">Club menunggu</span><strong>${Number(clubs.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('building', 21)}</span></div>
+      <div class="stat-card accent"><span class="stat-label">Pendaftaran menunggu</span><strong>${Number(entries.total || 0).toLocaleString('id-ID')}</strong><span class="stat-icon">${svgIcon('clipboard', 21)}</span></div>
+    </div>
+    <div class="sec"><div class="sec-h"><h2>Quick actions</h2><span class="note">Akses cepat operasional</span></div>
+      <div class="admin-quick-grid">
+        <a class="quick-link" href="#/admin/event"><span class="quick-icon">${svgIcon('trophy', 20)}</span><span><b>Event & kategori</b><small>Buat event, kategori, lapangan, dan slot.</small></span></a>
+        <a class="quick-link" href="#/admin/pendaftaran"><span class="quick-icon">${svgIcon('users', 20)}</span><span><b>Pendaftaran & drawing</b><small>Validasi entry dan jalankan drawing.</small></span></a>
+        <a class="quick-link" href="#/admin/jadwal"><span class="quick-icon">${svgIcon('calendar', 20)}</span><span><b>Jadwal pertandingan</b><small>Susun jadwal, lapangan, dan publikasi.</small></span></a>
+        <a class="quick-link" href="#/admin/hasil"><span class="quick-icon">${svgIcon('chart', 20)}</span><span><b>Hasil & koreksi</b><small>Pantau skor dan status pertandingan.</small></span></a>
+        <a class="quick-link" href="#/admin/verifikasi"><span class="quick-icon">${svgIcon('shield', 20)}</span><span><b>Verifikasi akun</b><small>Persetujuan pemilik club dan wasit.</small></span></a>
+        <a class="quick-link" href="#/admin/notifikasi"><span class="quick-icon">${svgIcon('bell', 20)}</span><span><b>Notifikasi</b><small>Log pengiriman dan pesan uji.</small></span></a>
+      </div>
+    </div>
+    <div class="sec"><div class="sec-h"><h2>Aktivitas & sistem</h2></div>
+      <div class="admin-quick-grid">
+        <a class="quick-link" href="#/admin/log"><span class="quick-icon">${svgIcon('log', 20)}</span><span><b>Audit log</b><small>Jejak perubahan pada platform.</small></span></a>
+        <a class="quick-link" href="#/admin/backup"><span class="quick-icon">${svgIcon('archive', 20)}</span><span><b>Backup data</b><small>Ekspor manual dan status backup.</small></span></a>
+      </div>
     </div>`;
 };
 

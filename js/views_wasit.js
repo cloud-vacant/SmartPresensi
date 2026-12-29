@@ -7,20 +7,17 @@ const VW = {};
 VW.tugas = async function (v) {
   const ev = await api('event.list');
   const aktif = ev.items.find(e => e.status === 'berjalan') || ev.items.find(e => e.status === 'akan_datang');
-  if (!aktif) { v.innerHTML = `<div class="h-page">Tugas Saya</div>` + emptyState('Belum ada event aktif'); return; }
-  v.innerHTML = `<div class="h-page">Tugas Saya<small>${esc(aktif.nama)}</small></div><div id="wsList">${skeleton(3)}</div>`;
+  if (!aktif) { v.innerHTML = `<div class="h-page">Tugas pertandingan</div>` + emptyState('Belum ada event aktif'); return; }
+  v.innerHTML = `<div class="page-intro"><div><span class="eyebrow">MATCH OFFICIAL</span><div class="h-page">Tugas pertandingan<small>${esc(aktif.nama)} · Pertandingan yang ditugaskan kepada Anda.</small></div></div></div><div id="wsList">${skeleton(3)}</div>`;
   const d = await api('wasit.tugas', { event_id: aktif.event_id }, store.getToken());
   const box = document.getElementById('wsList');
   if (!d.items.length) { box.innerHTML = emptyState('Belum ada pertandingan yang ditugaskan kepada Anda'); return; }
-  box.innerHTML = d.items.map(m => `
+  const live = d.items.filter(m => m.status === 'berlangsung').length;
+  box.innerHTML = `<div class="stats-grid"><div class="stat-card"><span class="stat-label">Total tugas</span><strong>${d.items.length}</strong><span class="stat-icon">${svgIcon('clipboard', 21)}</span></div><div class="stat-card accent"><span class="stat-label">Sedang berlangsung</span><strong>${live}</strong><span class="stat-icon">${svgIcon('tennis', 21)}</span></div><div class="stat-card"><span class="stat-label">Menunggu / lainnya</span><strong>${d.items.length - live}</strong><span class="stat-icon">${svgIcon('calendar', 21)}</span></div></div><div class="sec-h"><h2>Daftar pertandingan</h2><span class="note">Pilih pertandingan untuk input skor</span></div>` + d.items.map(m => `
     <a class="match-card ${m.status === 'berlangsung' ? 'live' : ''}" href="#/wasit/skor/${m.match_id}">
-      <div class="match-meta"><span class="jam num">${store.fmtJamPendek(m.mulai)}</span><span>${esc(m.lapangan || '—')}</span>
-        <span>${esc(m.kategori)} · ${esc(m.babak)}</span>${badgeStatus(m.status)}</div>
-      <div class="match-rows">
-        <div class="match-row"><b>${esc(m.pemain_1)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[0] || '')}</span></div>
-        <div class="match-row"><b>${esc(m.pemain_2)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[1] || '')}</span></div>
-      </div>
-      ${m.status === 'berlangsung' ? '<div class="match-note">Ketuk untuk lanjut input skor</div>' : ''}
+      <div class="match-meta"><span class="jam num">${store.fmtJamPendek(m.mulai)}</span><span>${esc(m.lapangan || '—')}</span><span>${esc(m.kategori)} · ${esc(m.babak)}</span>${badgeStatus(m.status)}</div>
+      <div class="match-rows"><div class="match-row"><b>${esc(m.pemain_1)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[0] || '')}</span></div><div class="match-row"><b>${esc(m.pemain_2)}</b><span class="sc num">${esc((m.skor_ringkas || '').split(' ')[1] || '')}</span></div></div>
+      <div class="match-note">${m.status === 'berlangsung' ? 'Pertandingan aktif · Ketuk untuk melanjutkan input skor' : 'Buka lembar skor pertandingan →'}</div>
     </a>`).join('');
   store.poll.mulai(aktif.event_id, () => VW.tugas(v));
 };
@@ -53,7 +50,7 @@ VW.skor = async function (v, p) {
     const superTb = state.aktif === 2; // set 3 = super tie-break (A9)
     v.innerHTML = `
       <div class="h-page">Input Skor<small>${esc(m.kategori)} · ${esc(m.babak)} · ${esc(m.lapangan || '')}</small></div>
-      <div class="match-card" style="background:var(--surface)">
+      <div class="match-card score-match-card" style="background:var(--surface)">
         <div class="match-rows">
           <div class="match-row"><b>${esc(m.pemain_1)}</b></div>
           <div class="match-row"><b>${esc(m.pemain_2)}</b></div>
