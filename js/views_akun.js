@@ -44,27 +44,26 @@ VA.login = async function (v) {
 VA.akun = async function (v) {
   const u = store.sesi.user;
   const p = store.peran();
-  const roles = [
-    p.pemain ? '<span class="badge go">PEMAIN</span>' : '',
-    p.pemilik ? '<span class="badge tr">PEMILIK CLUB</span>' : '',
-    p.wasit ? '<span class="badge de">WASIT</span>' : '',
-    !p.pemain && !p.pemilik && !p.wasit ? '<span class="badge tr">AKUN AKTIF</span>' : '',
-  ].filter(Boolean).join('');
   v.innerHTML = `
-    <div class="page-intro"><div><span class="eyebrow">PLAYER LOUNGE</span><div class="h-page">Akun & profil<small>Kelola identitas, preferensi, dan aktivitas tenis Anda.</small></div></div></div>
-    <section class="account-hero">
-      ${avaItem((u.nama_panggung || 'A').charAt(0), u.foto_url)}
-      <div><h2>${esc(u.nama_panggung)}</h2><p>${esc(u.email.replace(/(.{2}).+(@.+)/, '$1•••$2'))}</p><div class="account-role">${roles}</div></div>
-    </section>
-    <div class="sec bento-section"><div class="sec-h"><h2>Personal space</h2></div><div class="admin-quick-grid bento-actions">
-      <a class="quick-link" href="#/akun/profil"><span class="quick-icon">${svgIcon('user', 20)}</span><span><b>Data profil</b><small>Nama panggung dan informasi pemain.</small></span></a>
-      <a class="quick-link" href="#/akun/notifikasi"><span class="quick-icon">${svgIcon('bell', 20)}</span><span><b>Notifikasi & kanal</b><small>Atur email dan Telegram.</small></span></a>
-      <a class="quick-link" href="#/akun/inbox"><span class="quick-icon">${svgIcon('inbox', 20)}</span><span><b>Kotak masuk</b><small>${Number(u.inbox_belum_baca || 0)} pesan belum dibaca.</small></span></a>
-      <a class="quick-link" href="#/akun/club"><span class="quick-icon">${svgIcon('building', 20)}</span><span><b>Club saya</b><small>${esc(u.club ? u.club.nama : 'Belum bergabung dengan club')}.</small></span></a>
-      ${p.pemain ? `<a class="quick-link" href="#/pemain/jadwal-saya"><span class="quick-icon">${svgIcon('calendar', 20)}</span><span><b>Jadwal pertandingan</b><small>Jadwal dan konfirmasi kehadiran.</small></span></a>` : ''}
-      <a class="quick-link" href="#/akun/peran"><span class="quick-icon">${svgIcon('shield', 20)}</span><span><b>Akses & peran</b><small>Ajukan akses pemilik club atau wasit.</small></span></a>
-    </div></div>
-    <div class="sec"><button class="btn btn-s" id="btnKeluar">Keluar dari akun</button></div>`;
+    <div class="h-page">Akun Saya</div>
+    <div class="list-item" style="border:none;padding-left:0">
+      ${avaItem(u.nama_panggung[0], u.foto_url)}
+      <span class="li-body"><b>${esc(u.nama_panggung)}</b><span>${esc(u.email.replace(/(.{2}).+(@.+)/, '$1•••$2'))}</span>
+      <span style="margin-top:4px">
+        ${p.pemain ? '<span class="badge go" style="margin:0 4px 0 0">PEMAIN</span>' : ''}
+        ${p.pemilik ? '<span class="badge" style="background:var(--blue-tint);color:#1E3A8A;margin:0 4px 0 0">PEMILIK CLUB</span>' : ''}
+        ${p.wasit ? '<span class="badge de">WASIT</span>' : ''}
+        ${!p.pemain && !p.pemilik && !p.wasit ? '<span class="badge tr">PERAN MENUNGGU PERSETUJUAN</span>' : ''}
+      </span></span>
+    </div>
+    <div class="sec">
+      <a class="list-item" href="#/akun/profil"><span class="li-body"><b>Data Profil</b><span>Nama panggung, foto, data diri</span></span></a>
+      <a class="list-item" href="#/akun/notifikasi"><span class="li-body"><b>Notifikasi & Kanal</b><span>Persetujuan email/Telegram</span></span></a>
+      <a class="list-item" href="#/akun/inbox"><span class="li-body"><b>Kotak Masuk</b><span>${u.inbox_belum_baca || 0} belum dibaca</span></span></a>
+      <a class="list-item" href="#/akun/club"><span class="li-body"><b>Club Saya</b><span>${esc(u.club ? u.club.nama : 'belum bergabung')}</span></span></a>
+      ${p.pemain ? `<a class="list-item" href="#/pemain/jadwal-saya"><span class="li-body"><b>Jadwal Saya</b><span>Pertandingan & konfirmasi kehadiran</span></span></a>` : ''}
+      <div class="list-item" style="cursor:pointer" id="btnKeluar"><span class="li-body"><b style="color:#B91C1C">Keluar</b></span></div>
+    </div>`;
   document.getElementById('btnKeluar').addEventListener('click', async () => {
     try { await api('auth.logout', {}, store.getToken()); } catch (e) {}
     store.clearSesi();

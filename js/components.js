@@ -54,8 +54,9 @@ function kartuMatch(m, opts = {}) {
   const menang2 = selesai && s1 && !menang1;
   const cls = m.status === 'berlangsung' ? ' live' : (m.status === 'ditunda' || m.status === 'dibatalkan' ? ' ditunda' : '');
   const detail = opts.tautan !== false ? `#/match/${m.match_id}` : null;
+  const tag = detail ? 'a' : 'div'; // tanpa inline handler (kompatibel CSP)
   return `
-  <a class="match-card${cls}" href="${detail || '#'}" ${detail ? '' : 'onclick="return false"'}>
+  <${tag} class="match-card${cls}"${detail ? ` href="${detail}"` : ''}>
     <div class="match-meta">
       <span class="jam num">${store.fmtJamPendek(m.mulai)}</span>
       <span>${esc(m.lapangan || '—')}</span>
@@ -70,7 +71,7 @@ function kartuMatch(m, opts = {}) {
     </div>
     ${m.status === 'ditunda' || m.status === 'dibatalkan' ? `<div class="match-note">Alasan: ${esc(m.alasan_status || '-')} · menunggu jadwal ulang panitia</div>` : ''}
     ${opts.catatan ? `<div class="match-note">${esc(opts.catatan)}</div>` : ''}
-  </a>`;
+  </${tag}>`;
 }
 
 /* ── Bar LANGSUNG (polling) ── */
